@@ -7321,13 +7321,23 @@ let suppressElasticCorrectionOnce = false;
 // momento.
 let ownCorrectionMoveendPending = false;
 
-function markInteractionStart(){
+// Dedos apoyados sobre el mapa. Con dos dedos (pellizco), levantar uno ya no cuenta como
+// "soltar": el gesto sigue hasta que se levanta el último dedo.
+const activeMapPointers = new Set();
+function markInteractionStart(e){
+  if (e.isPrimary) activeMapPointers.clear(); // un toque nuevo: ningún dedo anterior sigue apoyado
+  activeMapPointers.add(e.pointerId);
   userInteracting = true;
   correctingBounds = false; // cede el control de inmediato — nunca pelea contra el nuevo gesto
 }
-function markInteractionEnd(){
+function markInteractionEnd(e){
+  activeMapPointers.delete(e.pointerId);
+  if (activeMapPointers.size) return; // todavía queda un dedo en la pantalla
   userInteracting = false;
   if (resizePending){ resizePending = false; handleViewportChange(); }
+  // Un toque que detuvo la cámara fuera del límite (p. ej. durante la vuelta elástica) no deja
+  // ningún 'moveend' posterior: sin esta revisión el mapa quedaba afuera hasta el próximo gesto.
+  requestAnimationFrame(() => { if (!map.isMoving()) tryElasticCorrection(); });
 }
 mapCanvas.addEventListener('pointerdown', markInteractionStart, { passive:true });
 window.addEventListener('pointerup', markInteractionEnd, { passive:true });
@@ -7338,15 +7348,65 @@ function tryElasticCorrection(){
     suppressElasticCorrectionOnce = false;
     return;
   }
-  if (!mapReady || correctingBounds || userInteracting) return;
+   if (!mapReady || correctingBounds || userInteracting || elasticBrakeActive) return;
   const target = computeElasticCorrection();
   if (!target) return;
   correctingBounds = true;
-  map.easeTo({ center:target, duration:480, easing:t => 1 - Math.pow(1 - t, 3) });
+  map.easeTo({ center:target, duration:elasticReturnDuration(target), easing:ELASTIC_RETURN_EASING });
   map.once('moveend', () => { correctingBounds = false; });
 }
 
+// Vuelta elástica (nov-2026): arranca y termina con velocidad cero (misma curva suave de la
+// salida de comuna) y su duración depende de la distancia. Antes eran siempre 480 ms que
+// arrancaban a máxima velocidad: tras quedar quieto, el mapa salía disparado de vuelta.
+const ELASTIC_RETURN_EASING = t => -(Math.cos(Math.PI * t) - 1) / 2;
+function elasticReturnDuration(target){
+  const from = map.project(map.getCenter());
+  const to = map.project(target);
+  const px = Math.hypot(to.x - from.x, to.y - from.y);
+  return Math.round(Math.min(720, Math.max(380, 300 + px * 1.3)));
+}
+
+// Freno elástico (nov-2026): si la inercia de un deslizamiento sigue llevando la vista hacia
+// afuera del límite, se frena en un tramo corto (máx. 90 px) con la misma velocidad que traía
+// —sin tirón— y recién ahí vuelve. Antes un deslizamiento fuerte cerca del borde seguía hasta
+// 1–3 pantallas dentro del océano durante casi 2 s antes de volver.
+// Solo actúa sobre la inercia que sigue a un gesto del usuario: nunca mientras el dedo está
+// apoyado ni sobre los vuelos de la app (comunas, localidades, navegación).
+const ELASTIC_BRAKE_MAX_PX = 90;
+let elasticBrakeActive = false;
+let lastMoveCenter = null, lastMoveTime = 0, lastMoveEasing = false;
+function brakeElasticInertia(){
+  const now = performance.now();
+  const center = map.getCenter();
+  const easing = map.isEasing();
+  const prev = lastMoveCenter, dt = now - lastMoveTime, prevEasing = lastMoveEasing;
+  lastMoveCenter = center; lastMoveTime = now; lastMoveEasing = easing;
+  if (!prev || !easing || !prevEasing || dt <= 0 || dt > 100) return;
+  if (!mapReady || userInteracting || correctingBounds || elasticBrakeActive || !mapMoveStartedByUser) return;
+  const inside = computeElasticCorrection();
+  if (!inside) return; // todavía dentro del límite
+  const s = map.project(center), p = map.project(prev), q = map.project(inside);
+  const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy);
+  const ix = q.x - s.x, iy = q.y - s.y, id = Math.hypot(ix, iy);
+  if (d < 0.5 || !id) return;
+  if ((dx * ix + dy * iy) / (d * id) > -0.1) return; // solo si la inercia sigue alejándose del territorio
+  const v = d / dt; // px por ms
+  const brakePx = Math.min(ELASTIC_BRAKE_MAX_PX, Math.max(8, v * 90));
+  const duration = Math.round(2 * brakePx / v); // así el freno arranca con la misma velocidad
+  const target = map.unproject([s.x + dx / d * brakePx, s.y + dy / d * brakePx]);
+  elasticBrakeActive = true;
+  // Fuera del cuadro que se está dibujando: iniciar otra animación de cámara en medio de un
+  // evento 'move' de MapLibre puede detener el dibujo del mapa por completo.
+  queueMicrotask(() => {
+    if (userInteracting || !map.isEasing()){ elasticBrakeActive = false; return; }
+    map.easeTo({ center:target, duration, easing:t => t * (2 - t) });
+    map.once('moveend', () => { elasticBrakeActive = false; tryElasticCorrection(); });
+  });
+}
+
 map.on('moveend', tryElasticCorrection);
+map.on('move', brakeElasticInertia);
 // La inclinación de cámara (pitch) está desactivada a nivel de configuración
 // del mapa (maxPitch:0, pitchWithRotate:false, touchPitch:false) — era la causa
 // raíz de que el mapa se congelara al combinarse con ciertos rangos de zoom.
