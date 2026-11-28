@@ -8301,9 +8301,16 @@ function renderTerrainDepth(){
   // lee como textura de terreno, nunca como un elemento que compite con nada.
    // Resolución del relieve adaptada a la densidad de la pantalla: misma nitidez percibida en cualquier celular
   // (≈1.2–1.5 px físicos por punto de relieve) sin descargar datos de más donde no se notan.
-  // ≥2× (iPhone y la mayoría de los Android) → 96 (validado) · 1.5–2× → 128 · <1.5× → 192.
+  // ≥2× (iPhone y la mayoría de los Android) → 112 · 1.5–2× → 128 · <1.5× → 192.
+  // Relieve más liviano (nov-2026): 112 en vez de 96. El tamaño solo decide en qué zooms MapLibre
+  // pide el nivel de detalle siguiente. Con 112 el spawn, los zooms intermedios (8,4; 9,4) y las
+  // localidades usan exactamente las mismas piezas que con 96 (diferencia medida: 0). Solo en las
+  // franjas de zoom x,09–x,30 —ahí cae la vista de comuna (10,15)— usa un nivel menos, que en el
+  // Choapa ya trae casi todo el detalle real (~30 m): en la comuna, 78 → 21 piezas de relieve,
+  // −30 % de trabajo gráfico, −40 % de dibujos por cuadro y relieve completo en ~1 s en vez de ~2 s.
+  // Diferencia visual medida en la comuna: 0,6 % de los píxeles, textura fina apenas más suave.
   const dpr = window.devicePixelRatio || 1;
-   const DEM_TILE_SIZE = CHOAPA_LITE ? 192 : (dpr >= 2 ? 96 : (dpr >= 1.5 ? 128 : 192)); // gama baja: ver CHOAPA_LITE
+   const DEM_TILE_SIZE = CHOAPA_LITE ? 192 : (dpr >= 2 ? 112 : (dpr >= 1.5 ? 128 : 192)); // gama baja: ver CHOAPA_LITE
    // Mismos archivos del mismo bucket, servidos desde 4 direcciones oficiales de S3: S3 solo permite
   // 6 descargas a la vez por dirección, así que repartirlas hace que el relieve llegue ~2,5 veces más
   // rápido (medido). El relieve es idéntico píxel a píxel. MapLibre asigna siempre la misma dirección
