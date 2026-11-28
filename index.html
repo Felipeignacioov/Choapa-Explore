@@ -17968,10 +17968,10 @@ function collapseSheet(){
   updateChromeOffset();
 }
 
-// Hero contextual — arquitectura lista para que la portada represente la comuna
-// que se está explorando. Hoy solo Salamanca tiene foto real (Cerro Chico); el
-// resto cae al Hero por defecto hasta tener fotografías verificadas de cada una
-// — no se inventa ninguna imagen mientras tanto. Se engancha a enterLocality/
+// Hero contextual — la portada representa la comuna que se está explorando.
+// Todas las fotos vienen de Supabase (ninguna del repositorio): la de
+// COMUNA_HERO_IMAGES si la comuna tiene una, si no la de su primera experiencia
+// — no se inventa ninguna imagen. Se engancha a enterLocality/
 // exitLocality, que ya existen, sin tocar su lógica de navegación.
 const sheetHero = document.querySelector('.sheet-hero');
 // Luz del momento: el CSS ([data-luz]) pinta la luz; aquí solo se decide cuál.
@@ -17991,7 +17991,7 @@ syncHeroLight();
 // Una revisión por minuto basta para que «Ahora» cambie de luz cuando cae la tarde o la noche.
 setInterval(syncHeroLight, 60000);
 const COMUNA_HERO_IMAGES = {
-  salamanca: 'assets/cerro-chico/02-vista-aerea.jpg',
+   salamanca: 'https://gfsnhjxsqbsapnpfqpyy.supabase.co/storage/v1/object/public/experience-images/53aef54c-dc50-4b97-a2c6-8471717a228c/1.jpg',
    illapel: 'https://gfsnhjxsqbsapnpfqpyy.supabase.co/storage/v1/object/public/Choapa%20explore%20Recursos/Illapel%20portada.jpg',
   canela: null,
     losvilos: 'https://gfsnhjxsqbsapnpfqpyy.supabase.co/storage/v1/object/public/Choapa%20explore%20Recursos/Los%20vilos%20portada.jpg',
@@ -18007,9 +18007,8 @@ function updateSheetHero(){
     if (img){
       sheetHero.style.setProperty('--hero-img', `url('${img}')`);
     } else {
-      // 'none' explícito, no removeProperty — con removeProperty el CSS cae
-      // a su valor por defecto (--hero-img fija con la foto de Cerro Chico
-      // en .sheet-hero), que es justo la imagen incorrecta que se evita acá.
+           // 'none' explícito: la comuna sin foto queda sin portada, sin heredar
+      // ninguna imagen anterior.
       sheetHero.style.setProperty('--hero-img', 'none');
     }
   } else {
