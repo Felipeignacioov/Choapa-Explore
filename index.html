@@ -7057,9 +7057,20 @@ const CHOAPA_LITE = (() => {
   return mem <= 2 || (mem <= 4 && cores != null && cores <= 4);
 })();
 
+// Nitidez del mapa (nov-2026): el lienzo del mapa se dibuja como máximo a 2× en todos los celulares.
+// En pantallas de 2,6–3× (iPhone, Android de gama media-alta) dibujarlo a 3× le costaba a la tarjeta
+// gráfica 2–2,5 veces más trabajo en cada cuadro (medido en el spawn: ~11 → ~6 ms por cuadro; en un
+// iPhone Pro Max, 16 → 6 ms) sin detalle real que ganar: el relieve no tiene más resolución que eso.
+// Botones, paneles, fotos y marcadores de comunas/localidades no son parte del lienzo y siguen a
+// resolución completa. Para comparar en el celular: ?nitidez=max dibuja el mapa a resolución completa.
+const MAP_PIXEL_RATIO = (() => {
+  const dpr = window.devicePixelRatio || 1;
+  try { if (new URLSearchParams(location.search).get('nitidez') === 'max') return dpr; } catch (e){}
+  return Math.min(dpr, 2);
+})();
 const map = new maplibregl.Map({
   container:'map',
-  ...(CHOAPA_LITE ? { pixelRatio: Math.min(window.devicePixelRatio || 1, 2) } : {}),
+  pixelRatio: MAP_PIXEL_RATIO,
   style:'https://tiles.openfreemap.org/styles/dark',
   bounds: CHOAPA_BOUNDS,
    // Padding reducido (antes top:233/bottom:233) — un valor más chico hace que
