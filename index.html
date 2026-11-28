@@ -7087,6 +7087,17 @@ const map = new maplibregl.Map({
 // nunca desancla marcadores de su coordenada real — mi hipótesis anterior
 // estaba mal razonada (confirmado: el cambio no tuvo ningún efecto real).
 map.touchZoomRotate.enable({ around:'center' });
+// Toque con dos dedos = alejar (gesto de MapLibre) desactivado (nov-2026): MapLibre toma como
+// "toque" cualquier pellizco corto que mueva los dedos menos de ~30 px, así que un pellizco suave
+// acercaba un poco y enseguida alejaba un nivel completo (en la vista general, de vuelta al zoom
+// mínimo y recentrado). Alejar con los dedos y el doble toque para acercar siguen igual.
+// Usa una pieza interna de MapLibre 4.7.1: si no la encuentra, no hace nada.
+(function disableTwoFingerTapZoomOut(){
+  const tapZoom = map.handlers && map.handlers._handlersById && map.handlers._handlersById.tapZoom;
+  if (tapZoom && tapZoom._zoomOut && typeof tapZoom._zoomOut.touchend === 'function'){
+    tapZoom._zoomOut.touchend = () => undefined;
+  }
+})();
 // Compatibilidad con rotación/resize del dispositivo. MapLibre ya observa el
 // tamaño de su contenedor automáticamente, pero esto es una capa extra de
 // seguridad explícita, tal como pide el brief: fuerza un resize real después
