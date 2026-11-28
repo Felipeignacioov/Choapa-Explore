@@ -1590,28 +1590,23 @@ body:has(#activeNavHud.visible) :is(.sheet-pill, .comuna-panel, .comuna-panel-pi
 
 .sheet-section{padding:18px 18px 6px;}
 /* Solo la sección justo después del Hero sube y se superpone levemente sobre su
-   borde inferior — el resto de secciones (ej. "Recomendados para ti") no se toca. */
+   borde inferior — el resto de secciones (ej. "Recomendados para ti") no se toca.
+   Se vuelve sólida en degradado: la luz del momento respira sin cortes. */
 .sheet-hero + .sheet-section{
   margin-top:-12px; padding-top:12px; position:relative; z-index:1;
-  background:linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-primary) 100%);
+  background:linear-gradient(180deg, rgba(7,19,31,0) 0px, var(--bg-primary) 120px);
   border-radius:18px 18px 0 0;
 }
 
 .rail{display:flex; gap:13px; overflow-x:auto; scrollbar-width:none; padding:0 18px 6px; margin:0 -18px;}
 .rail::-webkit-scrollbar{display:none;}
 
-/* Hero contextual — reemplaza al viejo título suelto de la sección. Aquí vive el
-   protagonismo del panel al abrirse. */
+/* Hero — título del panel «¿Qué hacer hoy?». Sin foto: el título va sobre el vidrio
+   del panel y el fondo lo pone la luz del momento (más abajo, [data-luz]). */
 .sheet-hero{
-  --hero-img: none;
   position:relative;
   padding:12px 20px 22px;
   display:flex; flex-direction:column; justify-content:flex-start;
-  /* Arriba muy limpio (protagonismo del paisaje), oscurecimiento fuerte solo en
-     el último 30% — el título gana contraste sin que la foto pierda presencia. */
-  background:
-    linear-gradient(180deg, rgba(7,19,31,0.05) 0%, rgba(7,19,31,0.15) 45%, rgba(7,19,31,0.4) 70%, rgba(7,19,31,0.97) 100%),
-    var(--hero-img) center/cover no-repeat;
   animation:hero-in .5s cubic-bezier(.2,.9,.28,1.05) backwards;
 }
 .sheet-hero-title{
@@ -1733,12 +1728,7 @@ body:has(#activeNavHud.visible) :is(.sheet-pill, .comuna-panel, .comuna-panel-pi
 .sheet-hero[data-luz="noche"]{ --hl-a:rgba(104,88,220,0.36); --hl-b:rgba(36,104,190,0.22); --hl-c:rgba(186,198,255,0.17); }
 /* Fin de semana: escapada — verde menta con un beso dorado */
 .sheet-hero[data-luz="finde"]{ --hl-a:rgba(56,214,160,0.28); --hl-b:rgba(250,196,100,0.30); --hl-c:rgba(255,236,190,0.15); }
-/* Sin foto de comuna, el título queda sobre el vidrio del panel (sin franja oscura propia) y la
-   sección siguiente se vuelve sólida en degradado: así la luz respira sin cortes. */
-.sheet-hero:not(.hero-foto){ background:none; }
-.sheet-hero:not(.hero-foto) + .sheet-section{
-  background:linear-gradient(180deg, rgba(7,19,31,0) 0px, var(--bg-primary) 120px);
-}
+     
 /* Luz base (quieta): fuente principal a la derecha + luz de relleno a la izquierda */
 .sheet-hero::before,
 .sheet-hero::after{
@@ -1767,8 +1757,7 @@ body:has(#activeNavHud.visible) :is(.sheet-pill, .comuna-panel, .comuna-panel-pi
 }
 /* «hoy» toma un halo suave del color del momento */
 .sheet-hero-title .accent{ text-shadow:0 0 18px var(--hl-a), 0 2px 8px rgba(2,8,15,0.4); }
-/* En una comuna con foto propia manda la foto: la luz se apaga (comportamiento de siempre) */
-.sheet-hero.hero-foto::before, .sheet-hero.hero-foto::after{ display:none; }
+
 /* Panel cerrado o «reducir movimiento»: la luz queda quieta */
 .sheet.collapsed .sheet-hero::after{ animation-play-state:paused; }
 @media (prefers-reduced-motion: reduce){ .sheet-hero::after{ animation:none; opacity:.85; } }
@@ -17752,9 +17741,9 @@ const COMUNA_BLURBS = {
   canela:    'Cerros costeros y cielos despejados hacia el Pacífico.',
   losvilos:  'Costa, caletas y el océano como protagonista.',
 };
-// Imagen representativa de cada comuna: la real si ya existe (COMUNA_HERO_IMAGES,
-// hoy solo Salamanca), o si no, la del primer lugar cargado ahí — mismas fotos
-// que la app ya usa en otras partes para esa comuna, ninguna nueva.
+// Imagen representativa de cada comuna para las tarjetas de recomendación («Sigue
+// explorando», cierre editorial y respaldo del Álbum): su portada de COMUNA_HERO_IMAGES,
+// o si no, la del primer lugar cargado ahí. El título de «¿Qué hacer hoy?» no usa foto.
 function communeHeroImage(locality){
   const real = COMUNA_HERO_IMAGES[locality.id];
   if (real) return real;
@@ -17968,10 +17957,8 @@ function collapseSheet(){
   updateChromeOffset();
 }
 
-// Hero contextual — la portada representa la comuna que se está explorando.
-// Todas las fotos vienen de Supabase (ninguna del repositorio): la de
-// COMUNA_HERO_IMAGES si la comuna tiene una, si no la de su primera experiencia
-// — no se inventa ninguna imagen. Se engancha a enterLocality/
+// Hero de «¿Qué hacer hoy?» — sin foto de portada: su fondo es la luz del momento
+// (Ahora, Esta tarde, Esta noche, Fin de semana). Se engancha a enterLocality/
 // exitLocality, que ya existen, sin tocar su lógica de navegación.
 const sheetHero = document.querySelector('.sheet-hero');
 // Luz del momento: el CSS ([data-luz]) pinta la luz; aquí solo se decide cuál.
@@ -17997,26 +17984,6 @@ const COMUNA_HERO_IMAGES = {
   losvilos:  'https://gfsnhjxsqbsapnpfqpyy.supabase.co/storage/v1/object/public/Choapa%20explore%20Recursos/Los%20vilos%20portada.jpg',
 };
 function updateSheetHero(){
-  if (state.currentLocality){
-    // Mismo criterio que ya usan "Sigue explorando"/cierre editorial
-    // (communeHeroImage) — reutilizado tal cual: imagen manual de
-    // COMUNA_HERO_IMAGES si existe, si no la primera experiencia real de esa
-    // comuna vía placesInLocality (ya 100% Supabase), si no, cadena vacía.
-      const img = communeHeroImage(state.currentLocality);
-    sheetHero.classList.toggle('hero-foto', !!img);
-    if (img){
-      sheetHero.style.setProperty('--hero-img', `url('${img}')`);
-    } else {
-           // 'none' explícito: la comuna sin foto queda sin portada, sin heredar
-      // ninguna imagen anterior.
-      sheetHero.style.setProperty('--hero-img', 'none');
-    }
-  } else {
-    // Sin comuna seleccionada (vista general del Choapa): mismo
-    // comportamiento de siempre, el CSS por defecto de .sheet-hero decide.
-        sheetHero.style.removeProperty('--hero-img');
-    sheetHero.classList.remove('hero-foto');
-  }
   renderClosingFeature(); // el cierre editorial sigue a la comuna que se explora
 }
 // Primer render de las 3 secciones editoriales — recién acá COMUNA_HERO_IMAGES
