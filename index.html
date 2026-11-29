@@ -4920,14 +4920,14 @@ body.nav-live :is(.profile-btn, .compass-btn, .bottom-nav){
   width:22px; height:22px;
   background:var(--choapa-today-symbol) center/contain no-repeat;
 }
-/* Píldora «¿Qué hacer hoy?» — VELO (nov-2026, variante E1 del laboratorio de diseño).
-   Cápsula translúcida del ancho de su texto, centrada sobre la barra inferior: el mapa se ve
-   a través de ella. Sin desenfoque (como los demás controles del mapa), sin halo, sin aros
-   y sin divisores. El símbolo sigue la hora del día (data-today-symbol, syncTodaySymbol()). */
+/* Píldora «¿Qué hacer hoy?» — VELO ANCHO (nov-2026, variante E2 del laboratorio de diseño).
+   Velo translúcido con el ancho completo de la barra (como el botón original): símbolo y texto
+   centrados, flecha al borde derecho. Sin desenfoque (como los demás controles del mapa), sin halo,
+   sin aros y sin divisores. El símbolo sigue la hora del día (data-today-symbol, syncTodaySymbol()). */
 #sheetPill{
-  left:0; right:0; margin:0 auto;
-  width:max-content; max-width:calc(100% - 32px);
-  height:48px; padding:0 22px; gap:9px; justify-content:center;
+  left:16px; right:16px; margin:0 auto;
+  max-width:608px;
+  height:var(--pill-height); padding:0 18px; gap:10px; justify-content:center;
   background:rgba(6,15,24,.46);
   border:0;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
@@ -4949,9 +4949,9 @@ body.nav-live :is(.profile-btn, .compass-btn, .bottom-nav){
 }
 #sheetPill:focus-visible{ outline:2px solid rgba(95,225,232,.9); outline-offset:3px; }
 @media (prefers-reduced-motion:reduce){ #sheetPill:active{ scale:1; } }
-/* Velo — texto blanco con sombra suave, símbolo blanco de 16 px, flecha pequeña sin círculo. */
+/* Velo — texto blanco con sombra suave, símbolo blanco de 16 px, flecha pequeña sin círculo al borde derecho. */
 #sheetPill .pill-text{
-  flex:none; gap:9px; padding-left:0; white-space:nowrap;
+  flex:none; gap:10px; padding-left:0; white-space:nowrap;
   font-size:14px; font-weight:600; letter-spacing:-.01em; color:#FFFFFF;
   text-shadow:0 1px 3px rgba(0,0,0,.55);
 }
@@ -4962,15 +4962,17 @@ body.nav-live :is(.profile-btn, .compass-btn, .bottom-nav){
   mask:var(--choapa-today-symbol) center/contain no-repeat;
 }
 #sheetPill .pill-chevron{
+  position:absolute; right:20px; top:50%; margin-top:-6px;
   width:12px; height:12px; color:rgba(255,255,255,.8);
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));
 }
 #sheetPill .pill-chevron path{ stroke-width:2.2; }
 #sheetPill .pill-divider{ display:none; }
-/* Celulares de 320–359 px: el texto completo cabe en una línea */
+/* Celulares de 320–359 px: el texto completo cabe en una línea; la flecha vuelve junto al texto */
 @media (max-width:359px){
   #sheetPill{ padding:0 14px; gap:8px; }
   #sheetPill .pill-text{ font-size:13px; gap:8px; }
+  #sheetPill .pill-chevron{ position:static; margin-top:0; }
 }
 
 /* ================= SPLASH «EL VALLE SE DIBUJA» — v2 =================
