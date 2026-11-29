@@ -3974,6 +3974,18 @@ body:has(#activeNavHud.visible) :is(.sheet-pill, .comuna-panel, .comuna-panel-pi
   font-size:10.5px; font-weight:800; color:#04222A; background:var(--turquoise-bright);
 }
 .pc-plan-stop{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+/* Día y momento del plan en la tarjeta; al llegar un plan nuevo, los anteriores quedan atenuados como «Plan anterior» */
+.pc-plan-meta > .pc-plan-when{min-width:0; max-width:100%;}
+.pc-plan-when > span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.pc-plan.is-superseded{opacity:0.6; box-shadow:none;}
+.pc-plan.is-superseded .pc-plan-media{height:72px;}
+.pc-plan.is-superseded .pc-plan-eyebrow{color:var(--text-secondary); border-color:var(--border-glass);}
+/* Celulares de 320–360 px: título, botones del plan y campo de texto en una sola línea */
+@media (max-width:360px){
+  .pc-title{font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .pc-plan-btn{white-space:nowrap; font-size:12.5px; gap:5px;}
+  .pc-input::placeholder{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+}
 .pc-plan-actions{display:flex; gap:8px; margin-top:12px;}
 .pc-plan-btn{
   flex:1; min-height:40px; border-radius:12px; padding:0 10px;
@@ -6370,7 +6382,7 @@ html.atmo-ui-fade :is(.nav-item, .chips-row .chip, .map-controls, .map-controls 
         <div class="pc-suggest" id="plannerSuggest" role="group" aria-label="Ideas para empezar">
           <div class="pc-suggest-label">Para empezar</div>
           <div class="pc-chips">
-                       <button class="pc-chip" type="button" data-text="Tengo $30.000 y una hora libre, ¿qué puedo hacer en Salamanca?" style="--pc-chip:var(--premium-gold)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>$30.000 y 1 hora en Salamanca</button>
+                       <button class="pc-chip" type="button" data-text="Tengo una hora libre y $30.000 en Salamanca, ¿qué me recomiendas? Estoy abierto a ideas" style="--pc-chip:var(--premium-gold)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>$30.000 y 1 hora en Salamanca</button>
             <button class="pc-chip" type="button" data-text="¿Dónde puedo vivir una aventura al aire libre en el Choapa?" style="--pc-chip:var(--exp-aventura)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 9.5 8l3.5 6 2.5-4L21 19Z"/><path d="M8 10.5 9.5 8l1.5 2.5"/></svg>Aventura al aire libre</button>
             <button class="pc-chip" type="button" data-text="Quiero desconectarme un rato, ¿qué lugar me recomiendas?" style="--pc-chip:var(--exp-tranquilo)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20c-5-3.5-6.5-9-3-15 6 1 9 5 8 10.5"/><path d="M12 20c0-5.5-1-9-3-12"/></svg>Desconectarme un rato</button>
             <button class="pc-chip" type="button" data-text="Quiero sorprender a mi pareja con un plan especial, ¿qué opciones hay?" style="--pc-chip:var(--exp-cita)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19.5s-7.5-4.4-7.5-9.6A4 4 0 0 1 12 7.6a4 4 0 0 1 7.5 2.3c0 5.2-7.5 9.6-7.5 9.6Z"/></svg>Sorprender a mi pareja</button>
@@ -17341,6 +17353,27 @@ function planZone(p){
   return { commune, locality: loc && loc !== commune ? loc : '' };
 }
 function planStopsLabel(n){ return n === 1 ? '1 parada' : `${n} paradas`; }
+// Día y momento del plan para la tarjeta («Domingo · tarde, cerca de las 5»).
+function planWhen(p){
+  const parts = [p.date, p.time_window].map(x => String(x || '').trim()).filter(Boolean);
+  if (!parts.length) return '';
+  const s = parts.join(' · ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+// Al llegar un plan nuevo en la misma conversación, los anteriores quedan como «Plan anterior».
+function plannerMarkPlanSuperseded(card){
+  card.classList.add('is-superseded');
+  const eb = card.querySelector('.pc-plan-eyebrow');
+  if (eb) eb.innerHTML = `${icon('clock', 11)}Plan anterior`;
+}
+// Una nota que solo repite dónde queda la parada («En El Tambo.») no se muestra dos veces.
+function planNoteRepeatsPlace(note, stop){
+  let t = ' ' + String(note || '').toLowerCase().replace(/[.,;:()]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  [stop.locality_name, stop.commune_name].filter(Boolean).map(x => String(x).trim().toLowerCase())
+    .forEach(n => { t = t.split(' ' + n + ' ').join(' '); });
+  t = t.replace(/(^| )(ubicad[oa]|queda|se|encuentra|esta|está|en|la|el|comuna|localidad|sector|de|del)(?= |$)/g, ' ');
+  return !t.trim();
+}
 
 /* ---------- Estado de planes guardados (por cuenta: nunca se mezclan datos de otra sesión) ---------- */
 const savedPlansState = { userId:null, status:'idle', premium:null, items:[], byMsg:new Map(), loadedAt:0, token:0 };
@@ -17399,7 +17432,8 @@ function plannerAttachPlanCard(row, env, ref){
   const stops = planStops(p);
   const zone = planZone(p);
   const dur = planMinutes(p.estimated_duration_minutes);
-  const cover = planCover(p);
+   const cover = planCover(p);
+  const when = planWhen(p);
   const ctx = { env, ref: Object.assign({}, ref), source:'chat' };
   const card = document.createElement('div');
   card.className = 'pc-plan';
@@ -17416,7 +17450,8 @@ function plannerAttachPlanCard(row, env, ref){
       <div class="pc-plan-meta">
         ${zone.commune ? `<span>${icon('pin', 12)}${planEsc(zone.commune)}</span>` : ''}
         <span>${planStopsLabel(stops.length)}</span>
-        ${dur ? `<span title="Duración estimada">${icon('clock', 12)}≈ ${dur}</span>` : ''}
+              ${dur ? `<span title="Duración estimada">${icon('clock', 12)}≈ ${dur}</span>` : ''}
+        ${when ? `<span class="pc-plan-when">${icon('tfWeekend', 12)}<span>${planEsc(when)}</span></span>` : ''}
       </div>
       ${p.summary ? `<p class="pc-plan-summary">${planEsc(p.summary)}</p>` : ''}
       <ol class="pc-plan-stops">
@@ -17426,7 +17461,8 @@ function plannerAttachPlanCard(row, env, ref){
       <div class="pc-plan-actions"><button type="button" class="pc-plan-btn is-view">Ver plan</button></div>
     </div>`;
   card.querySelector('.is-view').addEventListener('click', () => openPlanDetail(ctx));
-  card.querySelector('.pc-plan-actions').appendChild(makePlanSaveButton(ctx));
+    card.querySelector('.pc-plan-actions').appendChild(makePlanSaveButton(ctx));
+  plannerChatThread.querySelectorAll('.pc-plan:not(.is-superseded)').forEach(plannerMarkPlanSuperseded);
   row.classList.add('has-plan');
   row.appendChild(card);
 }
@@ -17549,7 +17585,7 @@ function renderPlanDetail(ctx){
               ${where ? `<div class="pd-stop-loc">${icon('pin', 12)}<span>${planEsc(where)}</span></div>` : ''}
               ${s.reason ? `<p class="pd-stop-reason">${planEsc(s.reason)}</p>` : ''}
               ${mins ? `<div class="pd-stop-meta"><span>${icon('clock', 11)}≈ ${mins} · sugerido</span></div>` : ''}
-              ${s.notes ? `<p class="pd-stop-note">${planEsc(s.notes)}</p>` : ''}
+                           ${s.notes && !planNoteRepeatsPlace(s.notes, s) ? `<p class="pd-stop-note">${planEsc(s.notes)}</p>` : ''}
               ${pl ? `<button type="button" class="pd-stop-open" data-exp="${planEsc(pl.id)}">Ver experiencia${icon('navArrow', 12, 'style="transform:rotate(90deg)"')}</button>` : ''}
             </div>
           </div>
