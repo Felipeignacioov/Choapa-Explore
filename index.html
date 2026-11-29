@@ -4920,17 +4920,18 @@ body.nav-live :is(.profile-btn, .compass-btn, .bottom-nav){
   width:22px; height:22px;
   background:var(--choapa-today-symbol) center/contain no-repeat;
 }
-/* Píldora «¿Qué hacer hoy?» — VELO DENSO (nov-2026, variante E3 del laboratorio de diseño).
-   Cápsula del ancho de su texto, centrada sobre la barra inferior, con más cuerpo que el velo normal
-   y una sombra leve: se lee mejor a pleno sol. Sin desenfoque (como los demás controles del mapa),
-   sin halo, sin aros y sin divisores. El símbolo sigue la hora del día (data-today-symbol, syncTodaySymbol()). */
+/* Píldora «¿Qué hacer hoy?» — DEPURADA (nov-2026, variante J1 del laboratorio de diseño).
+   Botón sólido y plano con el ancho completo de la barra (como el botón original): símbolo turquesa
+   y texto centrados, flecha neutra al borde derecho, borde fino y sombra leve. Sin desenfoque (como los
+   demás controles del mapa), sin halo, sin aros y sin divisores. El símbolo sigue la hora del día
+   (data-today-symbol, syncTodaySymbol()). */
 #sheetPill{
-  left:0; right:0; margin:0 auto;
-  width:max-content; max-width:calc(100% - 32px);
-  height:48px; padding:0 22px; gap:9px; justify-content:center;
-  background:rgba(7,17,27,.64);
+  left:16px; right:16px; margin:0 auto;
+  max-width:608px;
+  height:var(--pill-height); padding:0 18px; gap:10px; justify-content:center;
+  background:rgba(14,31,46,.94);
   border:0;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), 0 6px 18px rgba(2,8,15,.24), 0 1px 3px rgba(2,8,15,.2);
+  box-shadow:inset 0 0 0 1px rgba(180,200,220,.16), 0 8px 22px rgba(2,8,15,.30), 0 1px 3px rgba(2,8,15,.32);
   transition:opacity .24s ease, transform .24s cubic-bezier(.2,.9,.28,1.1), scale .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease;
 }
 /* En pantallas anchas se centra con los márgenes (ya no con translateX). */
@@ -4938,40 +4939,41 @@ body.nav-live :is(.profile-btn, .compass-btn, .bottom-nav){
   #sheetPill{ transform:none; }
   #sheetPill.hidden{ transform:translateY(10px) scale(0.97); }
 }
-/* Velo — respuesta al toque inmediata (se aclara y se encoge apenas), foco con teclado visible.
+/* Depurada — respuesta al toque inmediata (se aclara y se encoge apenas), foco con teclado visible.
    La capa clara del toque va al final de la lista de sombras para que la sombra leve no se pierda. */
 @media (hover:hover){
-  #sheetPill:hover{ box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), 0 6px 18px rgba(2,8,15,.24), 0 1px 3px rgba(2,8,15,.2), inset 0 0 0 100px rgba(255,255,255,.035); }
+  #sheetPill:hover{ box-shadow:inset 0 0 0 1px rgba(180,200,220,.16), 0 8px 22px rgba(2,8,15,.30), 0 1px 3px rgba(2,8,15,.32), inset 0 0 0 100px rgba(255,255,255,.035); }
 }
 #sheetPill:active{
   transform:none; scale:.975;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), 0 6px 18px rgba(2,8,15,.24), 0 1px 3px rgba(2,8,15,.2), inset 0 0 0 100px rgba(255,255,255,.07);
+  box-shadow:inset 0 0 0 1px rgba(180,200,220,.16), 0 8px 22px rgba(2,8,15,.30), 0 1px 3px rgba(2,8,15,.32), inset 0 0 0 100px rgba(255,255,255,.07);
   transition-duration:.24s, .24s, 0s, 0s;
 }
 #sheetPill:focus-visible{ outline:2px solid rgba(95,225,232,.9); outline-offset:3px; }
 @media (prefers-reduced-motion:reduce){ #sheetPill:active{ scale:1; } }
-/* Velo denso — texto blanco con sombra suave, símbolo turquesa de 16 px, flecha pequeña junto al texto. */
+/* Depurada — texto claro sin sombra, símbolo turquesa de 18 px, flecha neutra pequeña al borde derecho. */
 #sheetPill .pill-text{
-  flex:none; gap:9px; padding-left:0; white-space:nowrap;
-  font-size:14px; font-weight:600; letter-spacing:-.01em; color:#FFFFFF;
-  text-shadow:0 1px 2px rgba(0,0,0,.4);
+  flex:none; gap:10px; padding-left:0; white-space:nowrap;
+  font-size:14px; font-weight:600; letter-spacing:-.01em; color:#F4F7FA;
+  text-shadow:none;
 }
 #sheetPill .pill-text::before{
-  width:16px; height:16px;
+  width:18px; height:18px;
   background:#5FE1E8;
   -webkit-mask:var(--choapa-today-symbol) center/contain no-repeat;
   mask:var(--choapa-today-symbol) center/contain no-repeat;
 }
 #sheetPill .pill-chevron{
-  width:12px; height:12px; color:rgba(255,255,255,.8);
-  filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));
+  position:absolute; right:20px; top:50%; margin-top:-6.5px;
+  width:13px; height:13px; color:rgba(244,247,250,.55);
 }
 #sheetPill .pill-chevron path{ stroke-width:2.2; }
 #sheetPill .pill-divider{ display:none; }
-/* Celulares de 320–359 px: el texto completo cabe en una línea */
+/* Celulares de 320–359 px: el texto completo cabe en una línea; la flecha vuelve junto al texto */
 @media (max-width:359px){
   #sheetPill{ padding:0 14px; gap:8px; }
   #sheetPill .pill-text{ font-size:13px; gap:8px; }
+  #sheetPill .pill-chevron{ position:static; margin-top:0; }
 }
 
 /* ================= SPLASH «EL VALLE SE DIBUJA» — v2 =================
