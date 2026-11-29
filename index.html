@@ -8301,7 +8301,7 @@ function renderTerrainDepth(){
   // lee como textura de terreno, nunca como un elemento que compite con nada.
    // Resolución del relieve adaptada a la densidad de la pantalla: misma nitidez percibida en cualquier celular
   // (≈1.2–1.5 px físicos por punto de relieve) sin descargar datos de más donde no se notan.
-  // ≥2× (iPhone y la mayoría de los Android) → 112 · 1.5–2× → 128 · <1.5× → 192.
+  // ≥2× (iPhone y la mayoría de los Android) → 144 · 1.5–2× → 128 · <1.5× → 192.
   // Relieve más liviano (nov-2026): 112 en vez de 96. El tamaño solo decide en qué zooms MapLibre
   // pide el nivel de detalle siguiente. Con 112 el spawn, los zooms intermedios (8,4; 9,4) y las
   // localidades usan exactamente las mismas piezas que con 96 (diferencia medida: 0). Solo en las
@@ -8310,7 +8310,7 @@ function renderTerrainDepth(){
   // −30 % de trabajo gráfico, −40 % de dibujos por cuadro y relieve completo en ~1 s en vez de ~2 s.
   // Diferencia visual medida en la comuna: 0,6 % de los píxeles, textura fina apenas más suave.
   const dpr = window.devicePixelRatio || 1;
-   const DEM_TILE_SIZE = CHOAPA_LITE ? 192 : (dpr >= 2 ? 112 : (dpr >= 1.5 ? 128 : 192)); // gama baja: ver CHOAPA_LITE
+     const DEM_TILE_SIZE = CHOAPA_LITE ? 192 : (dpr >= 2 ? 144 : (dpr >= 1.5 ? 128 : 192)); // gama baja: ver CHOAPA_LITE. 144 (nov-2026): con 112, entre zoom ~8,3–8,7 y ~9,3–9,7 cargaba más detalle del que muestra la pantalla y la cordillera se veía arrugada
    // Mismos archivos del mismo bucket, servidos desde 4 direcciones oficiales de S3: S3 solo permite
   // 6 descargas a la vez por dirección, así que repartirlas hace que el relieve llegue ~2,5 veces más
   // rápido (medido). El relieve es idéntico píxel a píxel. MapLibre asigna siempre la misma dirección
@@ -12422,7 +12422,7 @@ const TIME_ATMOSPHERE = {
   // acotado a las mismas 4 capas de terreno que ya toca applyDayLightLift()
   // — el chrome de la interfaz (header, buscador, chips, sheet) no se toca
   // en este cambio.
-     midday:{ bgTint:null,      bgAmount:0,    glowAmount:0,    glowOpacity:0.05,  illum:315, dayLift:0.42, bgLift:0.42, bgLiftTint:'#728C7D', liftTint:'#2482A9', layerTints:{ vegetation:'#387F62', residential:'#596165', building:'#808580' }, hillshadeShadow:'#0B1519', hillshadeAccent:'#123326', hillshadeBoost:1.3, hillshadeLocalityDamp:0.78, hillshadeHighlightRGB:'196,228,186', hillshadeHighlight:0.23, vignette:{ top:0.56, bottom:0.44, edge:0.28 }, reliefSecond:1, waterLife:1, coastShelf:1 },
+     midday:{ bgTint:null,      bgAmount:0,    glowAmount:0,    glowOpacity:0.05,  illum:315, dayLift:0.42, bgLift:0.42, bgLiftTint:'#728C7D', liftTint:'#2482A9', layerTints:{ vegetation:'#387F62', residential:'#596165', building:'#808580' }, hillshadeShadow:'#0B1519', hillshadeAccent:'#0E2328', hillshadeBoost:1.3, hillshadeLocalityDamp:0.78, hillshadeHighlightRGB:'196,228,186', hillshadeHighlight:0.23, vignette:{ top:0.56, bottom:0.44, edge:0.28 }, reliefSecond:1, waterLife:1, coastShelf:1 },
  dusk:  { bgTint:'#2E0F17', bgAmount:0.16, glowAmount:0.12, glowOpacity:0.055, illum:292, dayLift:0, hillshadeHighlight:0.16, hillshadeHighlightRGB:'214,92,88', hillshadeShadow:'#040306', hillshadeAccent:'#260810', hillshadeBoost:1.2, hillshadeLocalityDamp:0.85, vignette:{ top:0.88, bottom:0.76, edge:0.50 }, waterTint:'#1A2A46', waterLift:0.40, waterLife:0.3, coastShelf:0.60, coastShelfHue:178, coastShelfSat:-0.20, coastShelfBright:0.95, shorelineColor:'#F6D6C0', shorelineOp:0.36, sunWash:1, moodYield:0.7 },
 night: { bgTint:'#4A2C6A', bgAmount:0.22, glowAmount:0.18, glowOpacity:0.07, illum:300, dayLift:0.16, layerTints:{ vegetation:'#12241D', residential:'#C8913F', building:'#C8913F' }, vignette:{ top:0.90, bottom:0.76, edge:0.50 }, roadLight:0.12, moonWash:1, hillshadeHighlight:0.13, hillshadeHighlightRGB:'200,196,255', hillshadeShadow:'#04060F', hillshadeAccent:'#120B2A', hillshadeBoost:1.12, hillshadeLocalityDamp:0.9, waterTint:'#0C2538', waterLift:0.5,coastGlow:1, waterShimmer:0.07, waterLife:0.35, coastShelf:0.45, coastShelfHue:40, coastShelfSat:-0.50, coastShelfBright:0.65,warmGlow:1, shorelineColor:'#C9CBE8', shorelineOp:0.26 },
 };
@@ -12509,7 +12509,7 @@ function applyReliefSecond(res){
   if (f <= 0) return;
     map.setPaintProperty('hillshade-second', 'hillshade-shadow-color', `rgba(11,21,25,${(0.50 * f).toFixed(3)})`);
   map.setPaintProperty('hillshade-second', 'hillshade-highlight-color', `rgba(196,228,186,${(0.10 * f).toFixed(3)})`);
-   map.setPaintProperty('hillshade-second', 'hillshade-accent-color', `rgba(18,51,38,${(0.45 * f).toFixed(3)})`);
+      map.setPaintProperty('hillshade-second', 'hillshade-accent-color', `rgba(14,35,40,${(0.45 * f).toFixed(3)})`);
 }
 // Agua más viva (solo midday, vía res.waterLife 0→1).
 // Río: 1.5× de grosor y núcleo en reposo 0.55→0.75. Con waterLife = 0 los valores son idénticos a los originales.
