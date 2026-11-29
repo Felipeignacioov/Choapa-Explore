@@ -6910,7 +6910,7 @@ const CHOAPA_MAX_BOUNDS = [
 
 // Navegación real — OpenRouteService a través de n8n (workflow «Choapa Explore — Rutas»).
 // La llave de ORS vive solo en n8n; la app nunca la ve.
-const ROUTE_PROXY_URL = 'https://ignaccio-n8n.upiwc4.easypanel.host/webhook/choapa-route';
+const ROUTE_PROXY_URL = 'https://felipee-n8n.wukopg.easypanel.host/webhook/choapa-route';
 
 // Umbrales que dividen el sistema de exploración continuo en 3 niveles:
 // CHOAPA (comunas) → LOCALIDAD (zona de influencia) → EXPERIENCIAS (POIs individuales)
@@ -17130,7 +17130,7 @@ async function plannerRetryRow(row){
 // Respuesta real del Planificador (agente en n8n). Se envía el token de la sesión de Supabase:
 // n8n confirma con Supabase quién es el usuario y guarda la respuesta (la app ya no la guarda).
 // Se descarta si mientras tanto cambió la conversación, la cuenta o se borró.
-const PLANNER_AGENT_URL = 'https://ignaccio-n8n.upiwc4.easypanel.host/webhook/choapa-planner';
+const PLANNER_AGENT_URL = 'https://felipee-n8n.wukopg.easypanel.host/webhook/choapa-planner';
 async function plannerReplyTo(token, save){
   if (token !== plannerChatState.token) return;
   plannerChatState.busy = true;
@@ -18790,7 +18790,7 @@ document.addEventListener('click', e => {
    de ficha que el resto de la app (selectPlaceById → selectPlace), con la
    coordenada real ya cargada en DEMO_PLACES. Todo texto del backend se pinta
    con textContent (nunca innerHTML). */
-const SMART_SEARCH_ENDPOINT = 'https://ignaccio-n8n.upiwc4.easypanel.host/webhook/choapa-search';
+const SMART_SEARCH_ENDPOINT = 'https://felipee-n8n.wukopg.easypanel.host/webhook/choapa-search';
 const SMART_SEARCH_LIMIT = 10;
 // Tiempos de espera: el workflow (Gemini + Supabase) puede tardar ~30 s.
 // 0–10 s: carga normal · 10 s: aviso tranquilo de que seguimos buscando ·
