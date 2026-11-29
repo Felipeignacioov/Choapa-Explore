@@ -4920,60 +4920,58 @@ body.nav-live :is(.profile-btn, .compass-btn, .bottom-nav){
   width:22px; height:22px;
   background:var(--choapa-today-symbol) center/contain no-repeat;
 }
-/* Píldora «¿Qué hacer hoy?» — Halo suave del momento.
-   La luz (línea superior, halo y aro del símbolo) toma el tono del mapa en cada momento:
-   mediodía turquesa claro · mañana/fin de tarde turquesa suave · atardecer durazno · noche luz de luna.
-   De día la píldora es más clara. data-today-light lo pone syncTodaySymbol(). No toca transform. */
+/* Píldora «¿Qué hacer hoy?» — VELO (nov-2026, variante E1 del laboratorio de diseño).
+   Cápsula translúcida del ancho de su texto, centrada sobre la barra inferior: el mapa se ve
+   a través de ella. Sin desenfoque (como los demás controles del mapa), sin halo, sin aros
+   y sin divisores. El símbolo sigue la hora del día (data-today-symbol, syncTodaySymbol()). */
 #sheetPill{
-  --pl:150,238,236; --pl-a:.55; --pl-speed:7s; --pl-halo:.16; --pl-min:.35;
-  background:linear-gradient(180deg, rgba(20,42,62,.95) 0%, rgba(9,22,35,.97) 100%);
-  border-color:rgba(180,200,220,.14);
-  box-shadow:0 10px 26px rgba(2,8,15,.42), 0 2px 5px rgba(2,8,15,.35), inset 0 1px 0 rgba(255,255,255,.07);
-  overflow:hidden;
+  left:0; right:0; margin:0 auto;
+  width:max-content; max-width:calc(100% - 32px);
+  height:48px; padding:0 22px; gap:9px; justify-content:center;
+  background:rgba(6,15,24,.46);
+  border:0;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+  transition:opacity .24s ease, transform .24s cubic-bezier(.2,.9,.28,1.1), scale .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease;
 }
-:root[data-today-light="dusk"] #sheetPill{ --pl:255,190,158; --pl-a:.42; --pl-speed:10s; }
-:root[data-today-light="night"] #sheetPill{ --pl:196,212,255; --pl-a:.34; --pl-speed:12s; }
-:root[data-today-light="midday"] #sheetPill,
-:root[data-today-light="day"] #sheetPill{
-  background:linear-gradient(180deg, rgba(24,50,66,.95) 0%, rgba(18,41,56,.96) 100%);
-  border-color:rgba(170,210,220,.12);
-  box-shadow:0 10px 26px rgba(2,8,15,.32), 0 2px 5px rgba(2,8,15,.26), inset 0 1px 0 rgba(255,255,255,.04);
-  --pl-a:.45; --pl-halo:.18; --pl-min:.45;
+/* En pantallas anchas se centra con los márgenes (ya no con translateX). */
+@media (min-width:640px){
+  #sheetPill{ transform:none; }
+  #sheetPill.hidden{ transform:translateY(10px) scale(0.97); }
 }
-:root[data-today-light="day"] #sheetPill{
-  --pl:120,226,234; --pl-speed:8s;
-  background:linear-gradient(180deg, rgba(21,45,61,.95) 0%, rgba(15,36,50,.97) 100%);
+/* Velo — respuesta al toque inmediata (se aclara y se encoge apenas), foco con teclado visible. */
+@media (hover:hover){
+  #sheetPill:hover{ box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), inset 0 0 0 100px rgba(255,255,255,.035); }
 }
-#sheetPill::before{
-  content:''; position:absolute; left:14%; right:14%; top:0; height:1px; pointer-events:none;
-  background:linear-gradient(90deg, rgba(var(--pl),0), rgba(var(--pl),var(--pl-a)) 50%, rgba(var(--pl),0));
+#sheetPill:active{
+  transform:none; scale:.975;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), inset 0 0 0 100px rgba(255,255,255,.07);
+  transition-duration:.24s, .24s, 0s, 0s;
 }
-#sheetPill::after{
-  content:''; position:absolute; left:20%; right:20%; top:-60%; height:120%; pointer-events:none;
-  background:radial-gradient(ellipse at 50% 0%, rgba(var(--pl),var(--pl-halo)), rgba(var(--pl),0) 70%);
-  animation:choapaPillBreath calc(var(--pl-speed) * .8) ease-in-out infinite;
+#sheetPill:focus-visible{ outline:2px solid rgba(95,225,232,.9); outline-offset:3px; }
+@media (prefers-reduced-motion:reduce){ #sheetPill:active{ scale:1; } }
+/* Velo — texto blanco con sombra suave, símbolo blanco de 16 px, flecha pequeña sin círculo. */
+#sheetPill .pill-text{
+  flex:none; gap:9px; padding-left:0; white-space:nowrap;
+  font-size:14px; font-weight:600; letter-spacing:-.01em; color:#FFFFFF;
+  text-shadow:0 1px 3px rgba(0,0,0,.55);
 }
-@keyframes choapaPillBreath{ 0%,100%{ opacity:var(--pl-min); } 50%{ opacity:1; } }
-@media (prefers-reduced-motion:reduce){ #sheetPill::after{ animation:none; } }
-#sheetPill .pill-text{ letter-spacing:.15px; }
 #sheetPill .pill-text::before{
-  width:30px; height:30px; border-radius:50%;
-  background:var(--choapa-today-symbol) center/18px 18px no-repeat,
-             radial-gradient(circle at 35% 30%, rgba(var(--pl),.18), rgba(var(--pl),.04) 70%);
-  box-shadow:inset 0 0 0 1px rgba(var(--pl),.28), 0 0 14px rgba(var(--pl),.13);
+  width:16px; height:16px;
+  background:rgba(255,255,255,.92);
+  -webkit-mask:var(--choapa-today-symbol) center/contain no-repeat;
+  mask:var(--choapa-today-symbol) center/contain no-repeat;
 }
 #sheetPill .pill-chevron{
-  width:26px; height:26px; padding:6px; box-sizing:border-box; border-radius:50%;
-  background:rgba(95,225,232,.10); box-shadow:inset 0 0 0 1px rgba(95,225,232,.22);
+  width:12px; height:12px; color:rgba(255,255,255,.8);
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));
 }
-/* Píldora «¿Qué hacer hoy?» — Divisores finos (nov-2026): separan símbolo, texto y flecha
-   en tres zonas, como un mando de precisión. Toman la luz del momento (--pl). */
-#sheetPill{ gap:12px; }
-#sheetPill .pill-divider{
-  flex-shrink:0; width:1px; height:24px; align-self:center;
-  background:linear-gradient(180deg, rgba(var(--pl),0), rgba(var(--pl),.38), rgba(var(--pl),0));
+#sheetPill .pill-chevron path{ stroke-width:2.2; }
+#sheetPill .pill-divider{ display:none; }
+/* Celulares de 320–359 px: el texto completo cabe en una línea */
+@media (max-width:359px){
+  #sheetPill{ padding:0 14px; gap:8px; }
+  #sheetPill .pill-text{ font-size:13px; gap:8px; }
 }
-#sheetPill .pill-text .pill-divider{ margin:0 6px 0 4px; }
 
 /* ================= SPLASH «EL VALLE SE DIBUJA» — v2 =================
    Todo se anima solo con transform y opacity: lo mueve la tarjeta gráfica, así que
