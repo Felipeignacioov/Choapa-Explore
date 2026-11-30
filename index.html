@@ -10560,28 +10560,78 @@ function achProgressInfo(place){
     return total && done ? { done, total } : null;
   } catch (e){ return null; }
 }
-function achDrawSeal(ctx, cx, cy, r){
+// Se puede dibujar una imagen en el lienzo sin bloquear la descarga (CORS)? Una foto «prestada» lo bloquearía.
+function achCanUse(img){
+  if (!img) return false;
+  try {
+    const t = document.createElement('canvas'); t.width = t.height = 1;
+    const x = t.getContext('2d'); x.drawImage(img, 0, 0, 1, 1); x.getImageData(0, 0, 1, 1);
+    return true;
+  } catch (e){ return false; }
+}
+// Nombre de quien comparte: el de su cuenta (perfil), nunca el correo. Sin sesión o sin nombre: null.
+function achSharerName(){
+  try { return getDisplayName(currentAuthUser) || null; } catch (e){ return null; }
+}
+// Sello premium (nov-2026): aro con degradado turquesa (efecto metálico), texto alrededor y, al centro, la
+// primera foto original de la experiencia, atenuada, con el mismo check encima. Sin foto usable: centro oscuro.
+function achDrawSeal(ctx, cx, cy, r, photo){
   ctx.save();
   ctx.translate(cx, cy); ctx.rotate(-10 * Math.PI / 180);
-  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 12;
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = '#0A1B29'; ctx.fill();
+  // Disco base con sombra
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
+  const base = ctx.createRadialGradient(0, -r * 0.4, r * 0.1, 0, 0, r);
+  base.addColorStop(0, '#12293A'); base.addColorStop(1, '#081521');
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = base; ctx.fill();
   ctx.shadowColor = 'transparent';
-  ctx.lineWidth = 5; ctx.strokeStyle = '#5FE1E8';
-  ctx.beginPath(); ctx.arc(0, 0, r - 8, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(95,225,232,0.45)';
-  ctx.beginPath(); ctx.arc(0, 0, r - 44, 0, Math.PI * 2); ctx.stroke();
-  // Texto alrededor del sello, letra por letra
-  const text = 'DESCUBIERTO · VALLE DEL CHOAPA · ';
-  ctx.font = '700 19px Sora, system-ui, sans-serif'; ctx.fillStyle = '#E8F7F8';
+  // Filo exterior fino + aro con degradado turquesa
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.beginPath(); ctx.arc(0, 0, r - 1, 0, Math.PI * 2); ctx.stroke();
+  const ring = ctx.createLinearGradient(-r, -r, r, r);
+  ring.addColorStop(0, '#B4F7F9'); ring.addColorStop(0.45, '#5FE1E8'); ring.addColorStop(1, '#0F8F99');
+  ctx.lineWidth = 4; ctx.strokeStyle = ring;
+  ctx.beginPath(); ctx.arc(0, 0, r - 9, 0, Math.PI * 2); ctx.stroke();
+  // Texto en arco, como un sello clásico: «DESCUBIERTO» arriba y «VALLE DEL CHOAPA» abajo, ambos al derecho
+  ctx.font = '700 18px Sora, system-ui, sans-serif'; ctx.fillStyle = '#E8F7F8';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const tr = r - 26, step = (Math.PI * 2) / text.length;
-  [...text].forEach((ch, i) => {
-    ctx.save(); ctx.rotate(i * step); ctx.translate(0, -tr); ctx.fillText(ch, 0, 0); ctx.restore();
-  });
-  // Centro: check turquesa
-  ctx.beginPath(); ctx.arc(0, 0, r - 58, 0, Math.PI * 2); ctx.fillStyle = '#5FE1E8'; ctx.fill();
-  const k = (r - 58) / 34;
-  ctx.lineWidth = 7 * k; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#06222A';
+  const tr = r - 27, sp = 3.5;
+  const arcText = (txt, top) => {
+    const ws = [...txt].map(ch => ctx.measureText(ch).width + sp);
+    const total = ws.reduce((a, b) => a + b, 0) - sp;
+    let acc = 0;
+    [...txt].forEach((ch, i) => {
+      const off = (acc + (ws[i] - sp) / 2 - total / 2) / tr;
+      const a = top ? -Math.PI / 2 + off : Math.PI / 2 - off;
+      ctx.save(); ctx.rotate(top ? a + Math.PI / 2 : a - Math.PI / 2); ctx.translate(0, top ? -tr : tr); ctx.fillText(ch, 0, 0); ctx.restore();
+      acc += ws[i];
+    });
+  };
+  arcText('DESCUBIERTO', true);
+  arcText('VALLE DEL CHOAPA', false);
+  ctx.fillStyle = '#5FE1E8';
+  [0, Math.PI].forEach(a => { ctx.beginPath(); ctx.arc(Math.cos(a) * tr, Math.sin(a) * tr, 4, 0, Math.PI * 2); ctx.fill(); });
+  // Centro: la foto original de la experiencia, atenuada (no tan viva)
+  const ri = r - 46;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0, 0, ri, 0, Math.PI * 2); ctx.clip();
+  if (achCanUse(photo)){
+    ctx.rotate(10 * Math.PI / 180); // la foto queda derecha aunque el sello esté inclinado
+    const s = Math.max((ri * 2) / photo.width, (ri * 2) / photo.height);
+    ctx.drawImage(photo, -photo.width * s / 2, -photo.height * s / 2, photo.width * s, photo.height * s);
+    ctx.fillStyle = 'rgba(6,16,26,0.5)'; ctx.fillRect(-ri, -ri, ri * 2, ri * 2);
+  } else {
+    ctx.fillStyle = '#0E2A3A'; ctx.fillRect(-ri, -ri, ri * 2, ri * 2);
+  }
+  const vg = ctx.createRadialGradient(0, 0, ri * 0.35, 0, 0, ri);
+  vg.addColorStop(0, 'rgba(6,16,26,0)'); vg.addColorStop(1, 'rgba(6,16,26,0.55)');
+  ctx.fillStyle = vg; ctx.fillRect(-ri, -ri, ri * 2, ri * 2);
+  ctx.restore();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = ring;
+  ctx.beginPath(); ctx.arc(0, 0, ri, 0, Math.PI * 2); ctx.stroke();
+  // El mismo check de siempre, en turquesa y con sombra para leerse sobre la foto
+  const k = (ri - 12) / 34;
+  ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 12;
+  ctx.lineWidth = 7 * k; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#5FE1E8';
   ctx.beginPath(); ctx.moveTo(-14 * k, 1 * k); ctx.lineTo(-4 * k, 11 * k); ctx.lineTo(15 * k, -10 * k); ctx.stroke();
   ctx.restore();
 }
@@ -10618,8 +10668,12 @@ async function buildAchievementCard(st){
   achRoundRect(ctx, PX, PY, PW, PH, R); ctx.clip();
   if (userImgs.length === 2){
     const gap = 10, hw = (PW - gap) / 2;
-    achDrawCover(ctx, userImgs[0], PX, PY, hw, PH, 0.38);
-    achDrawCover(ctx, userImgs[1], PX + hw + gap, PY, hw, PH, 0.38);
+      // Cada foto se recorta a su mitad: una foto ancha ya no se mete en la otra
+    [[userImgs[0], PX], [userImgs[1], PX + hw + gap]].forEach(([img, x]) => {
+      ctx.save(); ctx.beginPath(); ctx.rect(x, PY, hw, PH); ctx.clip();
+      achDrawCover(ctx, img, x, PY, hw, PH, 0.38);
+      ctx.restore();
+    });
     ctx.fillStyle = '#07131F'; ctx.fillRect(PX + hw, PY, gap, PH);
   } else if (userImgs.length === 1){
     achDrawCover(ctx, userImgs[0], PX, PY, PW, PH, 0.38);
@@ -10659,13 +10713,33 @@ async function buildAchievementCard(st){
   if (illustrated){ ctx.font = '500 22px Inter, system-ui, sans-serif'; ctx.fillStyle = 'rgba(244,247,250,0.5)'; ctx.textBaseline = 'alphabetic'; ctx.fillText('Ilustración', PX + PW - 140, PY + PH - 28); }
 
   // Sello: monta el borde inferior derecho de la foto
-  achDrawSeal(ctx, W - M - (isStory ? 140 : 128), PY + PH - 6, isStory ? 136 : 124);
+   const sealCx = W - M - (isStory ? 140 : 128), sealR = isStory ? 136 : 124;
+  achDrawSeal(ctx, sealCx, PY + PH - 6, sealR, photo); // al centro, la primera foto del lugar
 
   // Texto: «DESCUBRÍ», nombre (hasta 2 líneas, se achica si hace falta), localidad y un dato propio
   const left = M + 8, maxW = W - left * 2;
   ctx.textBaseline = 'alphabetic';
   ctx.font = '700 30px Inter, system-ui, sans-serif'; ctx.fillStyle = '#5FE1E8';
-  ctx.letterSpacing = '8px'; ctx.fillText('DESCUBRÍ', left, PY + PH + 92); ctx.letterSpacing = '0px';
+   // Quién lo descubrió: el nombre de su cuenta (obligatorio al registrarse). Sin nombre disponible: «DESCUBRÍ».
+  // Nunca se mete bajo el sello: si el nombre completo no cabe, se usan los dos primeros nombres o solo el primero.
+  const who = achSharerName();
+  const eyebrowMax = sealCx - Math.sqrt(sealR * sealR - 76 * 76) - 24 - left;
+  const up = s => s.toLocaleUpperCase('es-CL');
+  const parts = who ? who.split(' ') : [];
+  const two = parts.length > 2 && !/^(de|del|la|las|los|y)$/i.test(parts[1]) ? parts.slice(0, 2).join(' ') : null;
+  const options = who ? [who, two, parts[0]].filter(Boolean).map(n => up(`${n} descubrió`)) : [up('Descubrí')];
+  ctx.letterSpacing = '8px';
+  let eyebrow = null;
+  for (const t of options){
+    for (let sz = 30; sz >= 26 && !eyebrow; sz -= 2){ ctx.font = `700 ${sz}px Inter, system-ui, sans-serif`; if (ctx.measureText(t).width <= eyebrowMax) eyebrow = t; }
+    if (eyebrow) break;
+  }
+  if (!eyebrow){ // un solo nombre larguísimo: se acorta con «…»
+    let n = parts[0] || '';
+    while (n.length > 1 && ctx.measureText(up(n + '… descubrió')).width > eyebrowMax) n = n.slice(0, -1);
+    eyebrow = up(n + '… descubrió');
+  }
+  ctx.fillStyle = '#5FE1E8'; ctx.fillText(eyebrow, left, PY + PH + 92); ctx.letterSpacing = '0px';
   let size = isStory ? 100 : 92, lines = [];
   const split = (s) => {
     ctx.font = `800 ${s}px Sora, system-ui, sans-serif`;
@@ -10695,7 +10769,7 @@ async function buildAchievementCard(st){
     achRoundRect(ctx, left, infoY - 19, bw, bh, bh / 2); ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fill();
     achRoundRect(ctx, left, infoY - 19, Math.max(bh, bw * prog.done / prog.total), bh, bh / 2); ctx.fillStyle = '#5FE1E8'; ctx.fill();
     ctx.font = `600 ${isStory ? 30 : 28}px Inter, system-ui, sans-serif`; ctx.fillStyle = 'rgba(232,240,246,0.9)';
-    ctx.fillText(`Llevo ${prog.done} de ${prog.total} experiencias del Choapa`, left + bw + 22, infoY);
+       ctx.fillText(`${prog.done} de ${prog.total} experiencias descubiertas`, left + bw + 22, infoY);
   } else {
     const ideal = (place.experiences || []).map(id => expById(id)).filter(e => e && e.id !== 'todos' && !(tag && e.id === tag.id)).slice(0, 3);
     if (ideal.length){
