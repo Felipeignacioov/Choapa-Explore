@@ -4646,6 +4646,27 @@ body:has(#activeNavHud.visible) :is(.sheet-pill, .comuna-panel, .comuna-panel-pi
 .rsp-header-title{ display:none; }
 .rsp-dest{ padding-right:38px; min-width:0; }
 .rsp-dest-name{ min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* ================= MODO RUTA Y NAVEGACIÓN — MÁS MAPA, MENOS RUIDO (nov-2026) =================
+   Mientras dura el flujo de ruta («Tu ruta» y el viaje) se oculta la barra inferior y las tarjetas bajan
+   al borde. Durante el viaje también se ocultan el encabezado y la brújula (recentrar endereza el mapa).
+   Tarjetas más compactas: modos como un solo selector y el aviso del último tramo como una línea simple. */
+#app .bottom-nav{ transition:opacity .25s ease, visibility 0s linear 0s; }
+#app.route-preview .bottom-nav{ opacity:0; visibility:hidden; pointer-events:none; transition:opacity .2s ease, visibility 0s linear .2s; }
+#app.route-preview{ --nav-footprint:4px; }
+.top-ui{ transition:gap .28s cubic-bezier(.4,0,.2,1), padding .28s cubic-bezier(.4,0,.2,1), opacity .25s ease; }
+body.nav-live .top-ui{ opacity:0; visibility:hidden; pointer-events:none; transition:opacity .2s ease, visibility 0s linear .2s; }
+body.nav-live .compass-btn{ display:none !important; }
+.route-summary-panel{ padding:12px 14px calc(12px + var(--safe-bottom)); }
+.rsp-header{ top:12px; right:14px; }
+.rsp-dest{ margin-bottom:10px; }
+.rsp-modes{ gap:2px; padding:3px; margin-bottom:12px; border-radius:var(--radius-m); background:rgba(255,255,255,0.035); border:1px solid var(--border-glass); }
+.rsp-mode-mini{ padding:7px 6px; border:0; background:transparent; border-radius:calc(var(--radius-m) - 3px); }
+.rsp-mode-mini.active{ background:rgba(95,225,232,0.14); border:0; color:var(--turquoise-bright); }
+.rsp-status.trail{ margin-top:10px; padding:0; background:none; border:0; color:var(--text-secondary); font-size:11.5px; line-height:1.35; }
+.active-nav-hud{ padding:12px 14px calc(12px + var(--safe-bottom)); }
+.active-nav-hud .anh-mode-icon{ display:none; }
+.anh-dest{ margin-bottom:8px; }
+.anh-next{ margin-bottom:8px; }
 /* ================= LOCALIDADES — POSICIÓN DEL NOMBRE Y TRAZO DE UNIÓN =================
    La píldora se reubica (derecha / debajo del punto) sin mover el punto: al sacarla del
    flujo, el marcador queda del tamaño del punto y su ancla inferior no cambia. */
@@ -14522,9 +14543,9 @@ function clearRouteTrail(){
 }
 function routeTrailMessage(mode, gapM){
   const d = formatRouteDistance(gapM);
-  if (mode === 'driving-car') return `El camino termina a unos ${d} del lugar. Deja el auto ahí y sigue a pie.`;
-  if (mode === 'cycling-regular') return `El camino termina a unos ${d} del lugar. Deja la bici ahí y sigue a pie.`;
-  return `El sendero termina a unos ${d} del lugar. El último tramo es a pie, fuera del camino.`;
+   if (mode === 'driving-car') return `Últimos ${d} a pie: deja el auto al final del camino.`;
+  if (mode === 'cycling-regular') return `Últimos ${d} a pie: deja la bici al final del camino.`;
+  return `Últimos ${d} a pie, fuera del sendero.`;
 }
 
 // Suaviza el trazado dibujado — algoritmo de Chaikin (recorte de esquinas):
@@ -14755,7 +14776,15 @@ function flyToRouteOverview(geometry, userCoords, place){
   const lngs = geometry.coordinates.map(c => c[0]).concat([userCoords.lng, place.lng]);
   const lats = geometry.coordinates.map(c => c[1]).concat([userCoords.lat, place.lat]);
   const bounds = [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
-  map.fitBounds(bounds, { padding:{ top:120, bottom:260, left:50, right:50 }, duration:1100, easing:t => t*(2-t) });
+   // Encuadre (nov-2026): el margen de abajo se mide contra la tarjeta «Tu ruta» real (antes era fijo y el
+  // destino quedaba escondido detrás de la tarjeta). Se mide en el cuadro siguiente, con el aviso ya puesto.
+  requestAnimationFrame(() => {
+    const mapR = map.getContainer().getBoundingClientRect();
+    const shown = routeSummaryPanel.classList.contains('visible') && routeSummaryPanel.offsetHeight > 0;
+    const panelTop = shown ? mapR.bottom - (parseFloat(getComputedStyle(routeSummaryPanel).bottom) || 0) - routeSummaryPanel.offsetHeight : 0;
+    const bottom = shown ? Math.max(120, Math.round(mapR.bottom - panelTop) + 28) : 260;
+    map.fitBounds(bounds, { padding:{ top:96, bottom, left:44, right:44 }, duration:1100, easing:t => t*(2-t) });
+  });
 }
 
 function formatDuration(seconds){
@@ -14765,7 +14794,7 @@ function formatDuration(seconds){
   return `${h} h ${m} min`;
 }
 function formatRouteDistance(meters){
-  return meters < 1000 ? `${Math.round(meters)} m` : `${(meters/1000).toFixed(1)} km`;
+  return meters < 1000 ? `${Math.round(meters)} m` : `${(meters/1000).toFixed(1).replace('.', ',')} km`; // coma decimal (4,9 km)
 }
 // Hora estimada de llegada — siempre en horario de Santiago de Chile
 // (America/Santiago), sin importar la zona horaria del dispositivo.
@@ -14980,8 +15009,9 @@ function updateNavRecenterOffset(){
     document.documentElement.style.removeProperty('--nav-recenter-bottom');
     return;
   }
-  const hudHeight = activeNavHud.getBoundingClientRect().height;
-  document.documentElement.style.setProperty('--nav-recenter-bottom', `calc(var(--nav-footprint) + ${Math.round(hudHeight) + 22}px)`);
+  // En píxeles reales (el panel ahora baja al borde cuando no hay barra inferior).
+  const hudBottom = parseFloat(getComputedStyle(activeNavHud).bottom) || 0;
+  document.documentElement.style.setProperty('--nav-recenter-bottom', `${Math.round(hudBottom + activeNavHud.offsetHeight + 14)}px`);
 }
 
 // Rumbo (bearing) entre dos coordenadas — fallback cuando el GPS no entrega
@@ -15155,6 +15185,7 @@ function handleManualMapInteraction(e){
 }
 map.on('dragstart', handleManualMapInteraction);
 map.on('zoomstart', handleManualMapInteraction);
+map.on('rotatestart', handleManualMapInteraction); // girar el mapa también pausa el seguimiento y muestra recentrar
 
 // Zoom de seguimiento según el modo: en auto se necesita ver más camino por delante que a pie.
 const NAV_FOLLOW_ZOOM = { 'foot-walking':15.5, 'cycling-regular':15, 'driving-car':14.4 };
@@ -15165,7 +15196,7 @@ function navFollowOffset(){
   const mapH = map.getContainer().clientHeight;
   if (!activeNavHud.classList.contains('visible')) return [0, 0];
   const hudTop = activeNavHud.getBoundingClientRect().top - map.getContainer().getBoundingClientRect().top;
-  const visibleTop = 84;
+  const visibleTop = document.body.classList.contains('nav-live') ? 24 : 84; // en el viaje no hay encabezado
   if (!(hudTop > visibleTop + 120)) return [0, 0];
   return [0, Math.round((visibleTop + hudTop) / 2 - mapH / 2)];
 }
@@ -15185,7 +15216,7 @@ navRecenterBtn.addEventListener('click', () => {
   navRecenterBtn.classList.remove('visible');
   const c = state.nav.displayLngLat || (state.nav.userCoords ? [state.nav.userCoords.lng, state.nav.userCoords.lat] : null);
   if (c){
-    map.easeTo({ center:c, zoom:navFollowZoom(), offset:navFollowOffset(), duration:600 });
+       map.easeTo({ center:c, zoom:navFollowZoom(), offset:navFollowOffset(), bearing:0, duration:600 }); // también endereza el mapa (ya no hay brújula en el viaje)
   }
 });
 
