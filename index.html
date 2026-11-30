@@ -2580,6 +2580,35 @@ body:has(#activeNavHud.visible) :is(.sheet-pill, .comuna-panel, .comuna-panel-pi
 .album-progress .ap-text{font-size:11.5px; color:var(--text-secondary); font-weight:600;}
 .album-progress .ap-text b{color:var(--text-primary);}
 .album-detail-progress{font-size:11.5px; color:var(--text-secondary); font-weight:600; margin-bottom:14px;}
+/* ================= MI ÁLBUM — AJUSTES (nov-2026) =================
+   Progreso en un solo bloque, «Comunas exploradas», mejor contraste en las portadas, invitación para el usuario
+   nuevo, «Próximamente» en comunas sin experiencias, cantidad de fotos en las tarjetas y, en «Mis recuerdos»,
+   botones «Compartir logro» / «Ver en el mapa» y un «⋯» visible en cada foto. */
+.album-progress{ gap:14px; padding:14px 16px; margin-bottom:12px; background:var(--surface); border:1px solid var(--border-glass); border-radius:var(--radius-m); box-shadow:var(--shadow-card), inset 0 1px 0 rgba(255,255,255,0.05); }
+.album-progress .ap-ring{ position:relative; width:52px; height:52px; flex-shrink:0; }
+.album-progress .ap-track, .album-progress .ap-fill{ stroke-width:4; }
+.album-progress .ap-pct{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:12.5px; font-weight:800; color:var(--turquoise-bright); }
+.album-progress .ap-text{ font-size:14px; color:var(--text-primary); font-weight:600; line-height:1.3; }
+.album-progress .ap-text b{ color:var(--turquoise-bright); }
+.album-progress .ap-text small{ display:block; margin-top:3px; font-size:11.5px; font-weight:500; color:var(--text-secondary); }
+.album-stats .album-stat:first-child{ display:none; } /* el progreso ya se muestra arriba */
+.chapter-cover .cc-count, .chapter-cover .cc-status{ text-shadow:0 1px 8px rgba(2,8,15,0.75); }
+.chapter-cover .cc-status{ color:rgba(244,247,250,0.82); }
+.album-invite{ display:flex; align-items:center; gap:12px; padding:14px; border-radius:var(--radius-l); background:linear-gradient(135deg, rgba(95,225,232,0.12), rgba(95,225,232,0.03)); border:1px solid rgba(95,225,232,0.28); }
+.album-invite .ai-icon{ width:42px; height:42px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; color:var(--turquoise-bright); background:rgba(95,225,232,0.12); }
+.album-invite .ai-text{ flex:1; min-width:0; }
+.album-invite .ai-text b{ display:block; font-size:13.5px; color:var(--text-primary); }
+.album-invite .ai-text span{ display:block; margin-top:2px; font-size:11.5px; line-height:1.4; color:var(--text-secondary); }
+.album-invite .ai-btn{ flex-shrink:0; padding:9px 14px; border-radius:999px; font-size:12.5px; font-weight:700; color:#052024; background:var(--turquoise); }
+.album-soon{ grid-column:1 / -1; display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; padding:40px 20px; border:1px dashed var(--border-glass); border-radius:var(--radius-l); }
+.album-soon .aso-icon{ color:var(--turquoise-bright); opacity:0.7; display:flex; }
+.album-soon b{ font-size:15px; color:var(--text-primary); }
+.album-soon span{ font-size:12.5px; line-height:1.5; color:var(--text-secondary); max-width:280px; }
+.album-soon .aso-btn{ margin-top:8px; padding:11px 18px; border-radius:999px; font-size:13px; font-weight:700; color:#052024; background:var(--turquoise); }
+.album-card .ac-photos{ position:absolute; top:8px; right:8px; z-index:2; display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; color:#fff; background:rgba(7,19,31,0.72); border:1px solid rgba(255,255,255,0.14); }
+.md-exp-actions{ display:flex; gap:8px; margin-top:14px; }
+.md-exp-act{ flex:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:11px 10px; border-radius:999px; font-size:13px; font-weight:700; color:var(--turquoise-bright); background:rgba(95,225,232,0.08); border:1px solid rgba(95,225,232,0.3); }
+.md-exp-more{ position:absolute; top:8px; right:8px; z-index:2; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; background:rgba(7,19,31,0.68); border:1px solid rgba(255,255,255,0.18); }
 
 /* Vista detalle de un capítulo — grilla de recuerdos */
 .album-detail-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
@@ -5992,7 +6021,7 @@ html.atmo-ui-fade :is(.nav-item, .chips-row .chip, .map-controls, .map-controls 
 
         <div class="album-stats">
           <div class="album-stat"><div class="as-value" id="statExperiences">0/0</div><div class="as-label">experiencias<br>descubiertas</div></div>
-          <div class="album-stat"><div class="as-value" id="statLocalities">0</div><div class="as-label">localidades<br>exploradas</div></div>
+                   <div class="album-stat"><div class="as-value" id="statLocalities">0</div><div class="as-label">comunas<br>exploradas</div></div>
           <div class="album-stat"><div class="as-value" id="statMemories">0</div><div class="as-label">recuerdos<br>guardados</div></div>
         </div>
 
@@ -19973,7 +20002,9 @@ function fillAlbumUnlockedCard(card, place, memory){
   const tag = primaryExperienceTag(place); // una de las categorías reales
   card.className = 'album-card unlocked';
   card.style.backgroundImage = `url(${memory ? memory.photoUrl : thumbUrl(place.image, 480)})`;
-  card.innerHTML = `<div class="ac-info"><div class="ac-name">${place.name}</div><div class="ac-loc">${tag.label}</div></div>`;
+  // Sin categoría real («Todos») se muestra la localidad. Si tienes fotos tuyas, cuántas.
+  const photoCount = MemoryStore.getAllForPlace(place.id).length;
+  card.innerHTML = `${photoCount ? `<span class="ac-photos">${icon('camera', 12)}${photoCount}</span>` : ''}<div class="ac-info"><div class="ac-name">${place.name}</div><div class="ac-loc">${tag.id === 'todos' ? place.locality : tag.label}</div></div>`;
   card.addEventListener('click', () => openPOIMemories(place));
 }
 function resetAlbumSearch(){
@@ -20095,26 +20126,44 @@ function renderAlbumIndex(){
 
   document.getElementById('statExperiences').textContent = `${discoveredPlaces.length}/${DEMO_PLACES.length}`;
   document.getElementById('statLocalities').textContent = exploredLocalities.size;
-  document.getElementById('statMemories').textContent = memoryPlaces.length + freeformTotal + personalTotal;
+  // Recuerdos guardados = todas tus fotos (antes contaba experiencias con foto). Los antiguos «de localidad», que
+  // quedaron solo en el teléfono y no se ven en el Álbum, ya no se suman.
+  const memoryPhotos = memoryPlaces.reduce((n, p) => n + MemoryStore.getAllForPlace(p.id).length, 0);
+  document.getElementById('statMemories').textContent = memoryPhotos + personalTotal;
 
   // Anillo de progreso — mismo dato que ya usa el primer stat (X/Y), ahora
   // basado en discoveredPlaces, no en fotos.
   const totalUnits = DEMO_PLACES.length;
   const doneUnits = discoveredPlaces.length;
   const pct = totalUnits ? doneUnits / totalUnits : 0;
-  const R = 15, C = 2 * Math.PI * R;
+   const R = 22, C = 2 * Math.PI * R;
+  // Un solo bloque de progreso (antes el mismo dato salía dos veces): anillo con % y una frase
   document.getElementById('albumProgress').innerHTML = `
-    <svg width="36" height="36" viewBox="0 0 36 36">
-      <circle class="ap-track" cx="18" cy="18" r="${R}"/>
-      <circle class="ap-fill" cx="18" cy="18" r="${R}" stroke-dasharray="${C * pct} ${C}"/>
-    </svg>
-       <span class="ap-text"><b>${doneUnits}</b> de ${totalUnits} experiencias descubiertas</span>`;
+    <span class="ap-ring">
+      <svg width="52" height="52" viewBox="0 0 52 52">
+        <circle class="ap-track" cx="26" cy="26" r="${R}"/>
+        <circle class="ap-fill" cx="26" cy="26" r="${R}" stroke-dasharray="${C * pct} ${C}"${pct ? '' : ' opacity="0"'}/>
+      </svg>
+      <span class="ap-pct">${Math.round(pct * 100)}%</span>
+    </span>
+    <span class="ap-text"><b>${doneUnits} de ${totalUnits}</b> experiencias descubiertas<small>${doneUnits ? 'Tu colección del Choapa sigue creciendo.' : 'Tu colección empieza con tu primer descubrimiento.'}</small></span>`;
 
    albumIndexView.classList.toggle('searching', !!albumSearchQuery);
   syncAlbumSearchBar(discoveredPlaces.length > 0);
   if (albumSearchQuery){ renderAlbumSearchResults(albumChapters, null); return; }
 
   albumChapters.innerHTML = '';
+  // Usuario nuevo (sin descubrimientos): invitación a descubrir su primera experiencia
+  if (!discoveredPlaces.length){
+    const invite = document.createElement('div');
+    invite.className = 'album-invite';
+    invite.innerHTML = `
+      <span class="ai-icon">${icon('compassIcon', 22)}</span>
+      <div class="ai-text"><b>Tu álbum empieza en el mapa</b><span>Acércate a una experiencia y desbloquéala para guardarla aquí.</span></div>
+      <button class="ai-btn" type="button">Ir al mapa</button>`;
+    invite.querySelector('.ai-btn').addEventListener('click', closeAlbum);
+    albumChapters.appendChild(invite);
+  }
 
   const albumLocalities = albumOrderedLocalities();
    albumLocalities.forEach(locality => {
@@ -20132,8 +20181,9 @@ function renderAlbumIndex(){
       <div class="cc-row">
         <div>
           <div class="cc-name">${locality.name}</div>
-          <div class="cc-count">${discoveredCount}/${total} experiencia${total === 1 ? '' : 's'}</div>
-          ${discoveredCount === 0 ? `<div class="cc-status">Aún sin explorar</div>` : ''}
+                    ${total === 0 ? `<div class="cc-count">Próximamente</div>
+          <div class="cc-status">Estamos sumando experiencias</div>` : `<div class="cc-count">${discoveredCount}/${total} experiencia${total === 1 ? '' : 's'}</div>
+          ${discoveredCount === 0 ? `<div class="cc-status">Aún sin explorar</div>` : ''}`}
         </div>
         <span class="cc-arrow">${CHEVRON_RIGHT}</span>
       </div>`;
@@ -20202,6 +20252,20 @@ function renderLocalityAlbum(localityId){
   // MemoryStore ya NO decide este estado, solo aporta la foto si existe.
   const discoveredInLocality = localityPlaces.filter(p => discoveredExperienceIds.has(p.id)).length;
   const progressEl = document.getElementById('albumDetailProgress');
+  // Comuna sin experiencias todavía: «Próximamente» en vez de una pantalla vacía
+  if (!localityPlaces.length){
+    progressEl.style.display = 'none';
+    syncAlbumSearchBar(false, locality);
+    albumDetailGrid.innerHTML = `
+      <div class="album-soon">
+        <span class="aso-icon">${icon('mountain', 30)}</span>
+        <b>Próximamente en ${locality.name}</b>
+        <span>Estamos preparando experiencias en esta comuna. Mientras tanto, puedes recorrerla en el mapa.</span>
+        <button class="aso-btn" type="button">Ver ${locality.name} en el mapa</button>
+      </div>`;
+    albumDetailGrid.querySelector('.aso-btn').addEventListener('click', () => { closeAlbum(); enterLocality(locality, { fly:true }); });
+    return;
+  }
   progressEl.style.display = 'block';
   progressEl.textContent = `${discoveredInLocality}/${localityPlaces.length} experiencias descubiertas`;
   syncAlbumSearchBar(discoveredInLocality > 0, locality);
@@ -20444,15 +20508,14 @@ function renderMemoryExperience(place, keepScroll){
   const body = memories.length ? `
         <div class="md-exp-cover" id="mdExpCover" style="background-image:url(${memories[0].photoUrl})"></div>
       ${formatMemoryDate(memories[0].createdAt) ? `<div class="md-exp-date">${formatMemoryDate(memories[0].createdAt)}</div>` : ''}
-      ${memories.length > 1 ? `
-      <div class="md-exp-section">Mis recuerdos</div>
+          ${memories.length > 1 ? `
+      <div class="md-exp-section">Más recuerdos</div>
       <div class="md-exp-grid">
-                ${memories.slice(1).map((m, i) => `<div class="md-exp-cell"><div class="md-exp-thumb" data-index="${i + 1}" style="background-image:url(${m.photoUrl})"></div>${formatMemoryDate(m.createdAt) ? `<div class="md-exp-date">${formatMemoryDate(m.createdAt)}</div>` : ''}</div>`).join('')}
+                          ${memories.slice(1).map((m, i) => `<div class="md-exp-cell"><div class="md-exp-thumb" data-index="${i + 1}" style="background-image:url(${m.photoUrl})"><button class="md-exp-more" type="button" data-index="${i + 1}" aria-label="Opciones de esta foto"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>${formatMemoryDate(m.createdAt) ? `<div class="md-exp-date">${formatMemoryDate(m.createdAt)}</div>` : ''}</div>`).join('')}
       </div>` : ''}
     <button class="md-exp-add md-exp-add--wide" id="mdExpAdd">${icon('camera', 15)}<span>Añadir otro recuerdo</span></button>
-      <div class="md-exp-hint">Mantén pulsada una foto para ver más opciones</div>` : `
-      <div class="md-exp-section">Mis recuerdos</div>
-      <div class="md-exp-empty">
+           <div class="md-exp-hint">Toca ⋯ en una foto para cambiarla o eliminarla</div>` : `
+            <div class="md-exp-empty">
         <span class="md-exp-empty-icon">${icon('camera', 24)}</span>
         <div class="md-exp-empty-title">Aún no tienes recuerdos de esta experiencia.</div>
         <div class="md-exp-empty-sub">Guarda una foto para empezar tu historia en este lugar.</div>
@@ -20468,8 +20531,12 @@ function renderMemoryExperience(place, keepScroll){
     <div class="md-exp-inner">
       <div class="md-exp-eyebrow">Mis recuerdos</div>
       <div class="md-exp-name">${place.name}</div>
-      <div class="md-exp-meta">${place.locality} · ${tag.label}</div>
-      <span class="md-status-badge">${check} Descubierta</span>
+            <div class="md-exp-meta">${place.locality}${tag.id === 'todos' ? '' : ` · ${tag.label}`}</div>
+         <span class="md-status-badge">${check} Descubierta</span>
+      ${discoveredExperienceIds.has(place.id) ? `<div class="md-exp-actions">
+        <button type="button" class="md-exp-act" id="mdExpShare">${ACH_SHARE_SVG}<span>Compartir logro</span></button>
+        ${albumScreen.classList.contains('visible') ? `<button type="button" class="md-exp-act" id="mdExpMap">${icon('pin', 15)}<span>Ver en el mapa</span></button>` : ''}
+      </div>` : ''}
       ${body}
     </div>`;
   wrap.scrollTop = keepScroll ? prevScroll : 0;
@@ -20490,6 +20557,15 @@ function renderMemoryExperience(place, keepScroll){
   if (cover) attachMemoryPress(cover,
     () => openGallery(photos, 0),
     () => openMemoryActions(place, memories[0], 0));
+  // Botón visible «⋯» en cada foto (además de la pulsación prolongada): abre las mismas opciones
+  wrap.querySelectorAll('.md-exp-more').forEach(b => {
+    ['pointerdown', 'pointerup', 'pointercancel'].forEach(t => b.addEventListener(t, e => e.stopPropagation()));
+    b.addEventListener('click', e => { e.stopPropagation(); const i = parseInt(b.dataset.index, 10); openMemoryActions(place, memories[i], i); });
+  });
+  const shareBtn = wrap.querySelector('#mdExpShare');
+  if (shareBtn) shareBtn.addEventListener('click', () => openShareAchievementFor(place));
+  const mapBtn = wrap.querySelector('#mdExpMap');
+  if (mapBtn) mapBtn.addEventListener('click', () => { closeMemoryDetail(); closeAlbum(); selectPlaceById(place.id); });
   wrap.querySelectorAll('.md-exp-thumb').forEach(t => {
     const idx = parseInt(t.dataset.index, 10);
     attachMemoryPress(t,
