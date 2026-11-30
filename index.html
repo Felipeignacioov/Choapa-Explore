@@ -5410,7 +5410,7 @@ html.atmo-ui-fade :is(.nav-item, .chips-row .chip, .map-controls, .map-controls 
 .ach-photos-label b{ font-size:13.5px; }
 .ach-row .ach-share{ padding:15px 16px; font-size:15px; }
 .ach-save{ padding:15px 18px; font-size:14px; }
-.ach-invite-card{ aspect-ratio:4/5; height:min(30vh, 240px); }
+.ach-preview:not(.is-post){ height:min(44vh, 400px); } /* historia (9:16): un poco más grande para leerla bien */
 
 /* «Invitación a compartir»: aparece UNA sola vez, justo después del anuncio de desbloqueo, encima de todo.
    Solo se cierra con la X o compartiendo; después queda el acceso discreto en la ficha (.pd-share-btn). */
@@ -10313,7 +10313,7 @@ function celebrateDiscovery(place){
 // así reabrir "Compartir" desde la ficha conserva las fotos y el formato que el usuario ya eligió.
 function ensureAchievementState(place){
   if (!achievementState || achievementState.place.id !== place.id){
-      achievementState = { place, comuna: comunaOfPlace(place), photos: [null, null], format:'post' };
+         achievementState = { place, comuna: comunaOfPlace(place), photos: [null, null], format:'story' };
     achievementState.build = buildAchievementImage(achievementState);
   }
   return achievementState;
@@ -10548,13 +10548,17 @@ async function buildAchievementImageAnterior(st){
   return { blob, file, illustrated, format: st.format, canShare: !!(navigator.canShare && navigator.canShare({ files:[file] })) };
 }
 
-// Tarjeta «Sello del Choapa» (nov-2026): un solo formato 4:5 (1080×1350) que sirve igual para WhatsApp,
-// Instagram (feed e historia), Facebook y la galería. Foto grande arriba (la del lugar, o la tuya; con dos
-// fotos, se muestran lado a lado), un sello circular «Descubierto · Valle del Choapa», el nombre, la
-// localidad, las coordenadas reales del lugar y la marca abajo. Fondo azul noche con curvas de nivel.
-function achDmsLabel(value, pos, neg){
-  const a = Math.abs(value), d = Math.floor(a), m = Math.round((a - d) * 60);
-  return `${m === 60 ? d + 1 : d}°${String(m === 60 ? 0 : m).padStart(2, '0')}′ ${value < 0 ? neg : pos}`;
+// Tarjeta «Sello del Choapa» (nov-2026): dos formatos, historia 9:16 (1080×1920) y publicación 4:5 (1080×1350).
+// Foto grande arriba (la del lugar, o la tuya; con dos fotos, lado a lado), un sello circular «Descubierto ·
+// Valle del Choapa», el nombre y la localidad. Debajo, un dato propio: cuántas experiencias del Choapa lleva
+// descubiertas el usuario (el mismo número de su álbum) o, si no se sabe, para qué es ideal el lugar.
+function achProgressInfo(place){
+  try {
+    if (!discoveredExperienceIds.has(place.id)) return null; // solo si este lugar ya está descubierto
+    const total = DEMO_PLACES.length;
+    const done = [...discoveredExperienceIds].filter(id => DEMO_PLACES.some(p => p.id === id)).length;
+    return total && done ? { done, total } : null;
+  } catch (e){ return null; }
 }
 function achDrawSeal(ctx, cx, cy, r){
   ctx.save();
@@ -10584,7 +10588,8 @@ function achDrawSeal(ctx, cx, cy, r){
 async function buildAchievementCard(st){
   const { place, comuna } = st;
   try { await document.fonts.load('800 100px Sora'); await document.fonts.load('700 40px Sora'); await document.fonts.load('600 40px Inter'); } catch (e){}
-  const W = 1080, H = 1350, M = 56, R = 44;
+  const isStory = st.format === 'story';
+  const W = 1080, H = isStory ? 1920 : 1350, M = isStory ? 64 : 56, R = 44;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const ctx = c.getContext('2d');
   // La foto del lugar y el logo se cargan una sola vez por logro (no en cada vista previa)
@@ -10597,24 +10602,13 @@ async function buildAchievementCard(st){
   userUrls.forEach(u => URL.revokeObjectURL(u));
   const userImgs = mine.filter(Boolean).slice(0, ACHIEVEMENT_MAX_PHOTOS);
 
-  // Fondo: azul noche de la app, brillo turquesa abajo y curvas de nivel muy tenues (relieve del valle)
+  // Fondo: azul noche de la app con un brillo turquesa suave abajo (sin líneas)
   ctx.fillStyle = '#07131F'; ctx.fillRect(0, 0, W, H);
   let g = ctx.createRadialGradient(W * 0.5, H * 1.02, 40, W * 0.5, H * 1.02, W * 0.95);
   g.addColorStop(0, 'rgba(22,184,196,0.18)'); g.addColorStop(1, 'rgba(22,184,196,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(95,225,232,0.07)';
-  for (let i = 0; i < 15; i++){
-    const base = 830 + i * 36;
-    ctx.beginPath();
-    for (let x = -20; x <= W + 20; x += 20){
-      const y = base + Math.sin(x / 190 + i * 0.55) * 22 + Math.sin(x / 83 + i * 1.3) * 9;
-      if (x === -20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }
-
   // Ventana de fotos: tus fotos si las sumaste (dos = lado a lado); si no, la foto del lugar
-  const PX = M, PY = M, PW = W - M * 2, PH = 730;
+   const PX = M, PY = isStory ? 180 : M, PW = W - M * 2, PH = isStory ? 980 : 730; // historia: deja libre arriba la barra de Instagram
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16;
   achRoundRect(ctx, PX, PY, PW, PH, R); ctx.fillStyle = '#0D2232'; ctx.fill();
@@ -10665,14 +10659,14 @@ async function buildAchievementCard(st){
   if (illustrated){ ctx.font = '500 22px Inter, system-ui, sans-serif'; ctx.fillStyle = 'rgba(244,247,250,0.5)'; ctx.textBaseline = 'alphabetic'; ctx.fillText('Ilustración', PX + PW - 140, PY + PH - 28); }
 
   // Sello: monta el borde inferior derecho de la foto
-  achDrawSeal(ctx, W - M - 128, PY + PH - 6, 124);
+  achDrawSeal(ctx, W - M - (isStory ? 140 : 128), PY + PH - 6, isStory ? 136 : 124);
 
-  // Texto: «DESCUBRÍ», nombre (hasta 2 líneas, se achica si hace falta), localidad y coordenadas
+  // Texto: «DESCUBRÍ», nombre (hasta 2 líneas, se achica si hace falta), localidad y un dato propio
   const left = M + 8, maxW = W - left * 2;
   ctx.textBaseline = 'alphabetic';
   ctx.font = '700 30px Inter, system-ui, sans-serif'; ctx.fillStyle = '#5FE1E8';
   ctx.letterSpacing = '8px'; ctx.fillText('DESCUBRÍ', left, PY + PH + 92); ctx.letterSpacing = '0px';
-  let size = 92, lines = [];
+  let size = isStory ? 100 : 92, lines = [];
   const split = (s) => {
     ctx.font = `800 ${s}px Sora, system-ui, sans-serif`;
     const out = []; let line = '';
@@ -10693,13 +10687,31 @@ async function buildAchievementCard(st){
   y += (lines.length - 1) * lineH;
   ctx.font = '500 36px Inter, system-ui, sans-serif'; ctx.fillStyle = 'rgba(232,240,246,0.86)';
   ctx.fillText([place.locality, comuna].filter(Boolean).join(' · '), left, y + 58);
-  if (isFinite(place.lat) && isFinite(place.lng)){
-    ctx.font = '600 26px Inter, system-ui, sans-serif'; ctx.fillStyle = 'rgba(95,225,232,0.72)';
-    ctx.letterSpacing = '2px'; ctx.fillText(`${achDmsLabel(place.lat, 'N', 'S')}  ·  ${achDmsLabel(place.lng, 'E', 'O')}`, left, y + 102); ctx.letterSpacing = '0px';
+  // Dato propio (en vez de coordenadas): progreso real del usuario, o para qué es ideal el lugar
+  const prog = achProgressInfo(place);
+  const infoY = y + (isStory ? 118 : 110);
+  if (prog){
+    const bw = isStory ? 220 : 190, bh = 12;
+    achRoundRect(ctx, left, infoY - 19, bw, bh, bh / 2); ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fill();
+    achRoundRect(ctx, left, infoY - 19, Math.max(bh, bw * prog.done / prog.total), bh, bh / 2); ctx.fillStyle = '#5FE1E8'; ctx.fill();
+    ctx.font = `600 ${isStory ? 30 : 28}px Inter, system-ui, sans-serif`; ctx.fillStyle = 'rgba(232,240,246,0.9)';
+    ctx.fillText(`Llevo ${prog.done} de ${prog.total} experiencias del Choapa`, left + bw + 22, infoY);
+  } else {
+    const ideal = (place.experiences || []).map(id => expById(id)).filter(e => e && e.id !== 'todos' && !(tag && e.id === tag.id)).slice(0, 3);
+    if (ideal.length){
+      ctx.font = `600 ${isStory ? 30 : 28}px Inter, system-ui, sans-serif`;
+      ctx.fillStyle = 'rgba(232,240,246,0.6)'; ctx.fillText('Ideal para', left, infoY);
+      let ix = left + ctx.measureText('Ideal para').width + 26;
+      ideal.forEach(e => {
+        ctx.beginPath(); ctx.arc(ix + 7, infoY - 10, 7, 0, Math.PI * 2); ctx.fillStyle = expColor(e) || '#5FE1E8'; ctx.fill();
+        ctx.fillStyle = 'rgba(232,240,246,0.92)'; ctx.fillText(e.label, ix + 22, infoY);
+        ix += 22 + ctx.measureText(e.label).width + 30;
+      });
+    }
   }
 
   // Pie: marca a la izquierda, mención a la derecha
-  const fy = H - M - 14;
+   const fy = isStory ? H - 214 : H - M - 14; // historia: deja libre abajo la barra de respuesta de Instagram
   ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(left, fy - 62, maxW, 2);
   let bx = left;
   if (logo){ try { ctx.drawImage(logo, bx, fy - 38, 44, 44); } catch (e){} bx += 58; }
@@ -10710,9 +10722,9 @@ async function buildAchievementCard(st){
 
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
   const slug = String(place.name || 'experiencia').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
-  const file = new File([blob], `${slug}-choapa-explore.jpg`, { type:'image/jpeg' });
+   const file = new File([blob], `${slug}-choapa-explore${isStory ? '-historia' : ''}.jpg`, { type:'image/jpeg' });
   // Solo la imagen (sin texto adjunto): así el menú de compartir muestra Instagram, Facebook, WhatsApp y "Guardar imagen".
-  return { blob, file, illustrated, format:'post', canShare: !!(navigator.canShare && navigator.canShare({ files:[file] })) };
+  return { blob, file, illustrated, format: st.format, canShare: !!(navigator.canShare && navigator.canShare({ files:[file] })) };
 }
 
 // Guarda la imagen en el teléfono (Descargas / Fotos)
@@ -10738,7 +10750,11 @@ function openShareAchievement(){
       <div class="ach-grab"></div>
       <button class="ach-sheet-close" type="button" aria-label="Cerrar">${ACH_CLOSE_SVG}</button>
          <h3>Comparte tu descubrimiento</h3>
-      <p>Lista para WhatsApp, Instagram o Facebook.</p>
+           <p>Para tu historia, tu feed o WhatsApp.</p>
+      <div class="ach-format" role="tablist">
+        <button type="button" data-format="story" role="tab">Historia</button>
+        <button type="button" data-format="post" role="tab">Publicación</button>
+      </div>
             <div class="ach-preview is-busy" aria-label="Preparando imagen…"></div>
       <div class="ach-photos">
                <div class="ach-photos-label"><b>Suma tus fotos</b>Opcional · hasta ${ACHIEVEMENT_MAX_PHOTOS}</div>
