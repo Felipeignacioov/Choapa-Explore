@@ -1673,9 +1673,6 @@ body:has(#activeNavHud.visible) :is(.sheet-pill, .comuna-panel, .comuna-panel-pi
   font-size:12.5px; font-weight:600; letter-spacing:-0.05px; color:rgba(226,236,243,0.84); text-shadow:0 1px 6px rgba(2,8,15,0.45); }
 .sheet-hero-weather[hidden]{ display:none; }
 .sheet-hero-weather .shw-src{ font-size:9.5px; font-weight:500; letter-spacing:0.03em; color:var(--text-tertiary); }
-.tg-card .tg-why{ margin-bottom:3px; font-size:10.5px; font-weight:600; letter-spacing:0.01em; color:rgba(244,247,250,0.92);
-  text-shadow:0 1px 6px rgba(2,8,15,0.75); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.tg-card .tg-why:empty{ display:none; }
 .tg-card .tg-name{
   font-family:var(--font-display); font-size:14px; font-weight:700; line-height:1.18; letter-spacing:-0.25px;
   color:var(--text-primary); text-shadow:0 1px 8px rgba(2,8,15,0.6);
@@ -16985,41 +16982,39 @@ function chSkyLabel(symbol){
   if (/clearsky/.test(s)) return 'Despejado';
   return '';
 }
-// Puntaje de una experiencia para el momento elegido + el motivo corto que se muestra en la tarjeta.
+// Puntaje de una experiencia para el momento elegido (ordena «¿Qué hacer hoy?»; las tarjetas no muestran motivo).
 // out = true cuando no tiene sentido recomendarla (piscina con frío, cascada con lluvia, fuera de temporada…).
 function chScore(place, moment){
   const c = CHOAPA_HOY.cond[place.id];
-  if (!c || !c.setting) return { s:0, why:'', out:false };
+  if (!c || !c.setting) return { s:0, out:false };
   const w = chWeather(chCommuneOf(place), moment);
   const buckets = chBuckets(moment);
   const month = new Date(atmosphereNow()).getMonth() + 1;
-  if (c.season_months && c.season_months.length && !c.season_months.includes(month)) return { s:0, why:'', out:true };
+  if (c.season_months && c.season_months.length && !c.season_months.includes(month)) return { s:0, out:true };
   const outdoor = c.setting === 'aire_libre', indoor = c.setting === 'bajo_techo';
   const best = c.best_moments || [];
-  if (moment === 'noche' && outdoor && best.length && !best.includes('noche')) return { s:0, why:'', out:true };
+  if (moment === 'noche' && outdoor && best.length && !best.includes('noche')) return { s:0, out:true };
   let s = 0;
-  const reasons = [];
   if (w){
     const t = w.temp, rain = chIsRain(w), wind = w.wind || 0, cloud = w.cloud != null ? w.cloud : 0;
     if (rain){
-      if (c.avoid_rain) return { s:0, why:'', out:true };
-      if (indoor) s += 3; // bajo techo sube en el ranking, sin motivo: no es «ideal para la lluvia» por sí mismo
+      if (c.avoid_rain) return { s:0, out:true };
+      if (indoor) s += 3; // con lluvia, lo bajo techo sube en el ranking
     }
-    if (c.needs_clear_sky && cloud > 60) return { s:0, why:'', out:true };
+    if (c.needs_clear_sky && cloud > 60) return { s:0, out:true };
     if (typeof t === 'number'){
-      if (c.temp_min != null && t < c.temp_min - 3) return { s:0, why:'', out:true };
+      if (c.temp_min != null && t < c.temp_min - 3) return { s:0, out:true };
       if (c.temp_min != null && t < c.temp_min) s -= 2;
       if (c.temp_max != null && t > c.temp_max + 4) s -= 4;
       else if (c.temp_max != null && t > c.temp_max) s -= 2;
-      // «Ideal para…» solo en experiencias hechas para ese clima (piscinas, playas: temp_min alta;
-      // lugares para el frío: temp_max baja). Un café o una iglesia suben en el ranking, pero sin ese motivo.
-      if (c.temp_min != null && c.temp_min >= 22 && t >= c.temp_min){ s += 3; reasons.push([3, 'Ideal para el calor']); }
-      if (c.temp_max != null && c.temp_max <= 18 && t <= c.temp_max){ s += 3; reasons.push([3, 'Ideal para el frío']); }
+      // Experiencias hechas para ese clima (piscinas, playas: temp_min alta; lugares para el frío: temp_max baja).
+      if (c.temp_min != null && c.temp_min >= 22 && t >= c.temp_min) s += 3;
+      if (c.temp_max != null && c.temp_max <= 18 && t <= c.temp_max) s += 3;
       if (indoor && t < 12) s += 2;
       if (indoor && t >= 28) s += 2;
       if (outdoor && !rain && t >= 17 && t <= 30 && cloud < 50 &&
           (c.temp_min == null || t >= c.temp_min) && (c.temp_max == null || t <= c.temp_max)){
-        s += 1.5; reasons.push([1.5, 'Buen clima para salir']);
+        s += 1.5;
       }
     }
     if (c.avoid_wind && wind > 8) s -= 3;
@@ -17028,15 +17023,11 @@ function chScore(place, moment){
     const hit = buckets.find(b => best.includes(b));
     if (hit){
       s += 2;
-      if (hit === 'atardecer'){
-        const clear = !w || (w.cloud != null ? w.cloud : 0) < 60;
-        reasons.push([clear ? 2.5 : 1.2, clear ? 'Ideal para el atardecer' : 'Lindo al atardecer']);
-      } else if (hit === 'noche') reasons.push([1.2, 'Plan para esta noche']);
-      else if (hit === 'manana' && moment === 'ahora') reasons.push([1, 'Ideal en la mañana']);
+      // Atardecer despejado: un poco más arriba que uno nublado.
+      if (hit === 'atardecer' && (!w || (w.cloud != null ? w.cloud : 0) < 60)) s += 0.5;
     } else s -= 1.5;
   }
-  reasons.sort((a, b) => b[0] - a[0]);
-  return { s, why: reasons.length ? reasons[0][1] : '', out:false };
+  return { s, out:false };
 }
 function chIsOut(place, moment){
   return chReady() && chScore(place, moment).out;
@@ -17063,9 +17054,6 @@ function chCurate(moment){
     else rest.push(x.p);
   });
   return picks.concat(rest).slice(0, 6);
-}
-function chWhy(place, moment){
-  return chReady() ? chScore(place, moment).why : '';
 }
 // Línea del día bajo el título: comuna, temperatura, cielo y (ahora) la hora del atardecer.
 function chHeroCommune(){
@@ -17266,10 +17254,10 @@ function preloadAllMomentGrids(){
 // Textos según el momento elegido. Antes, con «Esta noche» o «Fin de semana» la tarjeta seguía
 // diciendo «Recomendación de ahora» y «Hoy»: el contenido contradecía al selector.
 const TODAY_MOMENT_COPY = {
-   ahora: { eyebrow:'Destacadas de hoy',            badge:'Hoy',           iconKey:'todaySun',    more:'Más ideas para hoy' },
-  tarde: { eyebrow:'Destacadas para esta tarde',   badge:'Esta tarde',    iconKey:'tfAfternoon', more:'Más ideas para esta tarde' },
-  noche: { eyebrow:'Destacadas para esta noche',   badge:'Esta noche',    iconKey:'tfNight',     more:'Más ideas para esta noche' },
-  finde: { eyebrow:'Destacadas del fin de semana', badge:'Fin de semana', iconKey:'tfWeekend',   more:'Más ideas para el fin de semana' },
+   ahora: { eyebrow:'Ideal para hoy',              badge:'Hoy',           iconKey:'todaySun',    more:'Más ideas para hoy' },
+  tarde: { eyebrow:'Ideal para esta tarde',       badge:'Esta tarde',    iconKey:'tfAfternoon', more:'Más ideas para esta tarde' },
+  noche: { eyebrow:'Ideal para esta noche',       badge:'Esta noche',    iconKey:'tfNight',     more:'Más ideas para esta noche' },
+  finde: { eyebrow:'Ideal para el fin de semana', badge:'Fin de semana', iconKey:'tfWeekend',   more:'Más ideas para el fin de semana' },
 };
 function buildTodayTagInfo(place){
   const cat = expById(place.category);
@@ -17340,14 +17328,13 @@ function renderTodayRail(){
     if (suppressTodayEntryAnimation) card.style.animation = 'none';
     card.innerHTML = `
              ${place.image ? '' : `<span class="tg-noimg" aria-hidden="true">${tagInfo.icon}</span>`}
-          <div class="tg-info">
-        <div class="tg-why"></div>
+       <div class="tg-info">
         <div class="tg-name"></div>
         <div class="tg-loc"><span></span><span class="tg-dist"></span></div>
       </div>`;
     card.style.setProperty('--tag-color', color);
         card.querySelector('.tg-name').textContent = place.name;
-    card.querySelector('.tg-why').textContent = chWhy(place, activeTimeFilter); // El Choapa hoy: por qué ahora
+  
     card.querySelector('.tg-loc span').textContent = place.locality;
     card.querySelector('.tg-dist').textContent = dist;
     card.addEventListener('click', () => { collapseSheet(); selectPlaceById(place.id); });
