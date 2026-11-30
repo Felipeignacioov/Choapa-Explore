@@ -7637,7 +7637,12 @@ function applyStreetLuminosity(){
   }
   if (map.getLayer('highway_major_inner')){
     map.setPaintProperty('highway_major_inner', 'line-color', ['case', isTrunk, '#82959E', P]);
-    map.setPaintProperty('highway_major_inner', 'line-opacity', ['interpolate', ['linear'], ['zoom'], 11, ['match', ['get','class'], ['motorway','trunk'], 1, 'primary', 0.9, 'secondary', 0.78, 0.9], 11.5, ['case', isTrunk, 1, 0.9], 12.45, ['match', ['get','class'], ['motorway','trunk'], 1, 'tertiary', 0.82, 0.9]]); // jerarquía urbana (variante C): terciarias un escalón menos · cartografía (nov-2026): desde 11 la secundaria empalma con la vista de comuna (0.78)
+     // Calles que desaparecían al entrar a una localidad (nov-2026): la vía de lejos (highway_major_subtle) termina en
+    // zoom 11 y esta vía de cerca empezaba en 11, pero solo existía en las baldosas de zoom 11. Mientras esas baldosas
+    // se descargaban (la primera vez), el mapa mostraba las de zoom 10, que no la traían: ninguna ruta principal en
+    // pantalla. Ahora también viene en las de zoom 10, invisible (opacidad 0) hasta 11: se ve igual y no hay hueco.
+    map.setLayerZoomRange('highway_major_inner', 10, 24);
+    map.setPaintProperty('highway_major_inner', 'line-opacity', ['interpolate', ['linear'], ['zoom'], 10.99, 0, 11, ['match', ['get','class'], ['motorway','trunk'], 1, 'primary', 0.9, 'secondary', 0.78, 0.9], 11.5, ['case', isTrunk, 1, 0.9], 12.45, ['match', ['get','class'], ['motorway','trunk'], 1, 'tertiary', 0.82, 0.9]]); // jerarquía urbana (variante C): terciarias un escalón menos · cartografía (nov-2026): desde 11 la secundaria empalma con la vista de comuna (0.78)
   }
   if (map.getLayer('highway_minor')){
     map.setPaintProperty('highway_minor', 'line-color', ['interpolate', ['linear'], ['zoom'],
@@ -7797,7 +7802,9 @@ function tintMapLayers(){
         // mezcla) y la opacidad sube un poco — el contraste, no el ancho, es
         // lo que ahora comunica "esto tiene relieve".
         map.setPaintProperty(l.id, 'line-color', roadColor(0.8));
-        map.setPaintProperty(l.id, 'line-opacity', ['interpolate', ['linear'], ['zoom'], 8, 0.5, 10, 0.55, 11.5, 0.55, 12.75, 0.52, 14.5, 0.5, 16, 0.5]);
+             // Mismo arreglo que highway_major_inner (ver applyStreetLuminosity): también en las baldosas de zoom 10, invisible hasta 11.
+        map.setLayerZoomRange(l.id, 10, 24);
+        map.setPaintProperty(l.id, 'line-opacity', ['interpolate', ['linear'], ['zoom'], 10.99, 0, 11, 0.55, 11.5, 0.55, 12.75, 0.52, 14.5, 0.5, 16, 0.5]);
                // Borde = grosor de la calle + 1.3 px, para que siga envolviendo a la Ruta 5 y a las principales más gruesas.
         const casingClass = (trunk, primary, secondary, other) => ['match', ['get','class'], ['motorway', 'trunk'], trunk, 'primary', primary, 'secondary', secondary, other];
         map.setPaintProperty(l.id, 'line-width', ['interpolate', ['linear'], ['zoom'],
