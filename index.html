@@ -8672,13 +8672,34 @@ function renderTerrainDepth(){
     map.addLayer({
       id:'ocean-depth-shore', type:'circle', source:'ocean-depth',
       paint:{
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 80, 10, 70, 13, 120],
+               'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 80, 10, 70, 13, 120],
         'circle-color': '#3E8FA8',
         'circle-opacity': 0.11,
         'circle-blur': 1,
         'circle-pitch-alignment':'map',
       },
     }, coastBeforeId);
+
+    // ---- Resplandor desde mar adentro (mar «Luna y sol», nov-2026) ----
+    // Una luz muy difusa sobre el mar frente a Los Vilos, color e intensidad según el momento del día
+    // (vía res.seaGlow / res.seaGlowColor): luna plateada de noche, sol rosado al atardecer (el sol se pone
+    // sobre el mar) y un brillo de sol apenas perceptible de día. Radio exponencial = mismo tamaño en el
+    // terreno en la vista regional; dentro de una comuna queda lejos y prácticamente no se ve.
+    map.addSource('sea-glow', {
+      type:'geojson',
+      data:{ type:'Feature', properties:{}, geometry:{ type:'Point', coordinates:[-71.95, -31.7] } },
+    });
+    map.addLayer({
+      id:'sea-glow', type:'circle', source:'sea-glow',
+      paint:{
+        'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 7, 170, 10, 1360],
+        'circle-color': '#B9C8F0',
+        'circle-opacity': 0,
+        'circle-blur': 1,
+        'circle-pitch-alignment':'map',
+      },
+    }, coastBeforeId);
+    applySeaGlow(currentResolvedAtmosphere);
 
     /* ---- Profundidad hacia mar abierto — mismo lenguaje visual del río ----
        Línea norte-sur, muy ancha y difusa (mismo patrón blur/opacidad por
@@ -12850,16 +12871,16 @@ const TIME_ATMOSPHERE = {
   // edificios/agua) hacia DAY_LIGHT_TINT. 0 en dusk/night preserva su
   // apariencia exactamente igual a como está hoy; el resto de las claves
   // (bgTint, bgAmount, glowAmount, glowOpacity, illum) no se toca.
-  day:   { bgTint:null,      bgAmount:0,    glowAmount:0,    glowOpacity:0.05,  illum:315, dayLift:0.12, bgLift:0.14, hillshadeBoost:1.26, hillshadeLocalityDamp:0.9, hillshadeHighlight:0.15, hillshadeAccent:'#0A1A1E', waterLife:0.5, waterTint:'#15587A', waterLift:0.30, vignette:{ top:0.76, bottom:0.64, edge:0.36 }, coastShelf:0.75, coastShelfHue:6, coastShelfSat:-0.10, coastShelfBright:0.95, shorelineColor:'#C2F0F2', shorelineOp:0.38 },
+  day:   { bgTint:null,      bgAmount:0,    glowAmount:0,    glowOpacity:0.05,  illum:315, dayLift:0.12, bgLift:0.14, hillshadeBoost:1.26, hillshadeLocalityDamp:0.9, hillshadeHighlight:0.15, hillshadeAccent:'#0A1A1E', waterLife:0.5, waterTint:'#175F82', waterLift:0.30, vignette:{ top:0.76, bottom:0.64, edge:0.36 }, coastShelf:0.85, coastShelfHue:6, coastShelfSat:-0.10, coastShelfBright:0.95, shorelineColor:'#C2F0F2', shorelineOp:0.38, seaGlow:0.05, seaGlowColor:'#DFF5F7' },
   // midday — mismo resto de valores que "day" (nunca cambia el mood de
   // categoría, el glow ni el ángulo de sombra), solo dayLift mucho más
   // fuerte: de un matiz sutil (8%) a un salto real de luminosidad (42%),
   // acotado a las mismas 4 capas de terreno que ya toca applyDayLightLift()
   // — el chrome de la interfaz (header, buscador, chips, sheet) no se toca
   // en este cambio.
-     midday:{ bgTint:null,      bgAmount:0,    glowAmount:0,    glowOpacity:0.05,  illum:315, dayLift:0.42, bgLift:0.42, bgLiftTint:'#728C7D', liftTint:'#2482A9', layerTints:{ vegetation:'#387F62', residential:'#596165', building:'#808580' }, hillshadeShadow:'#0B1519', hillshadeAccent:'#0E2328', hillshadeBoost:1.3, hillshadeLocalityDamp:0.78, hillshadeHighlightRGB:'196,228,186', hillshadeHighlight:0.23, vignette:{ top:0.56, bottom:0.44, edge:0.28 }, reliefSecond:1, waterLife:1, waterTint:'#1A6486', waterLift:0.42, coastShelf:1 },
- dusk:  { bgTint:'#2E0F17', bgAmount:0.16, glowAmount:0.12, glowOpacity:0.055, illum:292, dayLift:0, hillshadeHighlight:0.16, hillshadeHighlightRGB:'214,92,88', hillshadeShadow:'#040306', hillshadeAccent:'#260810', hillshadeBoost:1.2, hillshadeLocalityDamp:0.85, vignette:{ top:0.88, bottom:0.76, edge:0.50 }, waterTint:'#16264A', waterLift:0.5, waterLife:0.3, coastShelf:0.60, coastShelfHue:178, coastShelfSat:0, coastShelfBright:0.95, shorelineColor:'#F6D6C0', shorelineOp:0.36, sunWash:1, moodYield:0.7 },
-night: { bgTint:'#4A2C6A', bgAmount:0.22, glowAmount:0.18, glowOpacity:0.07, illum:300, dayLift:0.16, layerTints:{ vegetation:'#12241D', residential:'#C8913F', building:'#C8913F' }, vignette:{ top:0.90, bottom:0.76, edge:0.50 }, roadLight:0.12, moonWash:1, hillshadeHighlight:0.13, hillshadeHighlightRGB:'200,196,255', hillshadeShadow:'#04060F', hillshadeAccent:'#120B2A', hillshadeBoost:1.12, hillshadeLocalityDamp:0.9, waterTint:'#061424', waterLift:0.72, coastGlow:0.55, waterShimmer:0.07, waterLife:0.35, coastShelf:0.55, coastShelfHue:28, coastShelfSat:-0.22, coastShelfBright:0.85,warmGlow:1, shorelineColor:'#CDD8F2', shorelineOp:0.30 },
+       midday:{ bgTint:null,      bgAmount:0,    glowAmount:0,    glowOpacity:0.05,  illum:315, dayLift:0.42, bgLift:0.42, bgLiftTint:'#728C7D', liftTint:'#2482A9', layerTints:{ vegetation:'#387F62', residential:'#596165', building:'#808580' }, hillshadeShadow:'#0B1519', hillshadeAccent:'#0E2328', hillshadeBoost:1.3, hillshadeLocalityDamp:0.78, hillshadeHighlightRGB:'196,228,186', hillshadeHighlight:0.23, vignette:{ top:0.56, bottom:0.44, edge:0.28 }, reliefSecond:1, waterLife:1, waterTint:'#1C6C90', waterLift:0.40, coastShelf:1, seaGlow:0.07, seaGlowColor:'#E6FAF6' },
+ dusk:  { bgTint:'#2E0F17', bgAmount:0.16, glowAmount:0.12, glowOpacity:0.055, illum:292, dayLift:0, hillshadeHighlight:0.16, hillshadeHighlightRGB:'214,92,88', hillshadeShadow:'#040306', hillshadeAccent:'#260810', hillshadeBoost:1.2, hillshadeLocalityDamp:0.85, vignette:{ top:0.88, bottom:0.76, edge:0.50 }, waterTint:'#1A2B50', waterLift:0.48, waterLife:0.3, coastShelf:0.75, coastShelfHue:178, coastShelfSat:0, coastShelfBright:1, shorelineColor:'#F6D6C0', shorelineOp:0.36, sunWash:1, moodYield:0.7, seaGlow:0.09, seaGlowColor:'#F4B39C' },
+night: { bgTint:'#4A2C6A', bgAmount:0.22, glowAmount:0.18, glowOpacity:0.07, illum:300, dayLift:0.16, layerTints:{ vegetation:'#12241D', residential:'#C8913F', building:'#C8913F' }, vignette:{ top:0.90, bottom:0.76, edge:0.50 }, roadLight:0.12, moonWash:1, hillshadeHighlight:0.13, hillshadeHighlightRGB:'200,196,255', hillshadeShadow:'#04060F', hillshadeAccent:'#120B2A', hillshadeBoost:1.12, hillshadeLocalityDamp:0.9, waterTint:'#0B2236', waterLift:0.55, coastGlow:1, waterShimmer:0.07, waterLife:0.35, coastShelf:0.85, coastShelfHue:34, coastShelfSat:-0.05, coastShelfBright:1,warmGlow:1, shorelineColor:'#DDE6FA', shorelineOp:0.38, seaGlow:0.10, seaGlowColor:'#B9C8F0' },
 };
 let currentDayPeriod = null;
 // Legibilidad al sol: con luz de día (day y midday) se activa .sun-legible en <html>.
@@ -12980,13 +13001,13 @@ function applyWaterLife(res){
 // (tiles del mapa base ya cargados en el spawn) y se pinta en canvas: sin espinas ni bordes, y nunca tiñe la tierra.
 // La capa 'water' (protegida) no se toca: es una capa aparte encima del mar.
 const COAST_SHELF_BOUNDS = { west:-72.265, east:-71.0, north:-30.425, south:-32.775 }; // franja costera dentro de CHOAPA_MAX_BOUNDS
-const COAST_SHELF_STRENGTH = 0.38;   // validado por consola (punto medio entre A y B)
+const COAST_SHELF_STRENGTH = 0.42;   // mar «Luna y sol» (nov-2026): costa un poco más luminosa (antes 0.38)
 const COAST_SHELF_REACH_KM = 5;
 const COAST_SHELF_RGB = [95, 205, 210];
 // El mar (nov-2026): segunda franja, mucho más ancha y tenue, en la misma imagen. El mar se aclara de a poco
 // desde mar adentro hacia la costa (profundidad), en vez de ser un color plano con un borde claro.
 const COAST_SHELF_FAR_KM = 20;
-const COAST_SHELF_FAR_STRENGTH = 0.14;
+const COAST_SHELF_FAR_STRENGTH = 0.17; // mar «Luna y sol» (nov-2026), antes 0.14
 function coastShelfOpacity(f){
   return ['interpolate', ['linear'], ['zoom'],
     7, +(1 * f).toFixed(3),
@@ -13012,6 +13033,15 @@ function applyCoastShelf(res){
 const SHORELINE_WIDTH = ['interpolate', ['linear'], ['zoom'], 7, 0.7, 10, 1.0, 13, 1.4];
 function shorelineOpacity(op){
   return ['interpolate', ['linear'], ['zoom'], 7, +(op * 0.5).toFixed(3), 9, op, 14, op];
+}
+// Resplandor desde mar adentro (mar «Luna y sol», nov-2026): color e intensidad propios de cada estado.
+function applySeaGlow(res){
+  if (!map.getLayer('sea-glow')) return;
+  const op = (res && res.seaGlow) || 0;
+  map.setLayoutProperty('sea-glow', 'visibility', op > 0 ? 'visible' : 'none');
+  if (op <= 0) return;
+  map.setPaintProperty('sea-glow', 'circle-color', (res && res.seaGlowColor) || '#E6FAF6');
+  map.setPaintProperty('sea-glow', 'circle-opacity', op);
 }
 function applyShoreline(res){
   if (!map.getLayer('shoreline')) return;
@@ -13169,7 +13199,9 @@ function resolveAtmosphere(periodCfg){
       coastShelfBright: p.coastShelfBright != null ? p.coastShelfBright : 1, // brillo máximo de la costa
     shorelineColor: p.shorelineColor || '#CAF6F5',                      // color de la línea de orilla (midday por defecto)
     shorelineOp: p.shorelineOp != null ? p.shorelineOp : 0.45,
-    warmGlow: p.warmGlow || 0,                                          // 0 = sin luz cálida urbana (solo night la enciende)
+     warmGlow: p.warmGlow || 0,                                          // 0 = sin luz cálida urbana (solo night la enciende)
+    seaGlow: p.seaGlow || 0,                                            // 0 = sin resplandor sobre el mar
+    seaGlowColor: p.seaGlowColor || '#E6FAF6',                          // color del resplandor (luna, sol, atardecer)
    
     // Relieve
     hillshadeShadow: p.hillshadeShadow || '#050B12',
@@ -13257,6 +13289,8 @@ coastGlow: atmoLerp(a.coastGlow, b.coastGlow, p, 0.01),
     shorelineColor: blendHex(a.shorelineColor, b.shorelineColor, p),
 shorelineOp: atmoLerp(a.shorelineOp, b.shorelineOp, p, 0.01),
     warmGlow: atmoLerp(a.warmGlow, b.warmGlow, p, 0.01),
+    seaGlow: atmoLerp(a.seaGlow, b.seaGlow, p, 0.002),
+    seaGlowColor: blendHex(a.seaGlowColor, b.seaGlowColor, p),
  
   roadLight: atmoLerp(a.roadLight, b.roadLight, p, 0.01),
       moonWash: atmoLerp(a.moonWash, b.moonWash, p, 0.01),
@@ -13308,7 +13342,8 @@ function applyAtmosphereChanges(prev, next){
   if (changed('waterLife')) applyWaterLife(next);
    if (['coastShelf', 'coastShelfHue', 'coastShelfSat', 'coastShelfBright'].some(changed)) applyCoastShelf(next);
  if (changed('shorelineColor') || changed('shorelineOp')) applyShoreline(next);
-  if (changed('warmGlow')) applyWarmGlow(next);
+   if (changed('warmGlow')) applyWarmGlow(next);
+  if (changed('seaGlow') || changed('seaGlowColor')) applySeaGlow(next);
 
 if (changed('vignetteTop') || changed('vignetteBottom') || changed('vignetteEdge') || changed('moonWash') || changed('sunWash') || changed('moodYield')) applyDayVignette(next);
     if (changed('bg') || changed('moodYield') || changed('glowColor') || changed('glowOpacity')){
@@ -13410,6 +13445,7 @@ applyDayVignette(res);
   applyCoastShelf(res);
 applyShoreline(res);
   applyWarmGlow(res);
+  applySeaGlow(res);
 const glowTimeBase = res.glowColor;
 
   // Fondo
