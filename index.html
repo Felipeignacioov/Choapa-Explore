@@ -21388,6 +21388,13 @@ setStatus('Revisa tu correo. Si recibes nuestro correo, encontrarás un enlace p
   const ID = 'local-roads', Z = 12, ZMIN = 9.6, ZMAX = 12.2, MIN_KM = 0.4, MAX_TILES = 200; // un celular a zoom de comuna ve ~80–100 baldosas
   const doneTiles = new Set(), features = [];
   let busy = false, pending = false;
+  // Relevo seguro (nov-2026): estos caminos se apagan entre zoom 12 y 12,35 porque ahí los reemplazan las
+  // calles del mapa base. Pero la PRIMERA vez que se entra a una localidad, esas calles todavía se están
+  // descargando: durante ~1 s no quedaba ninguna calle dibujada. Ahora, si al pasar de zoom 12 el mapa base
+  // aún no termina de cargar, estos caminos se mantienen visibles y se apagan recién cuando llegan las calles.
+  const LR_BY_CLASS = (t, m) => ['match', ['get', 'class'], 'tertiary', t, m];
+  const OPACITY_FADE = ['interpolate', ['linear'], ['zoom'], 9.6, 0, 10.1, LR_BY_CLASS(0.55, 0.32), 12.0, LR_BY_CLASS(0.55, 0.32), 12.35, 0];
+  const OPACITY_HOLD = LR_BY_CLASS(0.55, 0.32);
 
   // Lector mínimo de baldosas vectoriales (solo la capa 'transportation')
   const td = new TextDecoder(), zz = v => (v >>> 1) ^ -(v & 1);
@@ -21468,7 +21475,7 @@ setStatus('Revisa tu correo. Si recibes nuestro correo, encontrarás un enlace p
       layout:{ 'line-join':'round', 'line-cap':'round' },
       paint:{
         'line-color': byClass('#5E7886', '#465E6C'),
-              'line-opacity': ['interpolate', ['linear'], ['zoom'], 9.6, 0, 10.1, byClass(0.55, 0.32), 12.0, byClass(0.55, 0.32), 12.35, 0], // cartografía (nov-2026): se mantiene hasta 12 y se cruza con highway_minor
+             'line-opacity': OPACITY_FADE, // cartografía (nov-2026): se mantiene hasta 12 y se cruza con highway_minor (ver «Relevo seguro» arriba)
         'line-width': ['interpolate', ['linear'], ['zoom'], 9.6, byClass(0.8, 0.5), 11, byClass(1.1, 0.7), 12.2, byClass(1.3, 0.8)],
       },
     }, beforeId);
@@ -21524,9 +21531,34 @@ setStatus('Revisa tu correo. Si recibes nuestro correo, encontrarás un enlace p
     }
   }
 
+  // Relevo seguro: se activa al bajar de zoom 12 y se resuelve una sola vez por llegada (al quedar la cámara
+  // quieta con el mapa base cargado). Así, al moverse después dentro de la localidad no vuelve a intervenir.
+  let relayArmed = true, relayHolding = false, relayRaf = null, relayTimer = null;
+  function setRelayHold(on){
+    if (on === relayHolding) return;
+    relayHolding = on;
+    clearTimeout(relayTimer);
+    map.setPaintProperty(ID, 'line-opacity', on ? OPACITY_HOLD : OPACITY_FADE);
+    if (on) relayTimer = setTimeout(() => { relayArmed = false; setRelayHold(false); }, 5000); // red de seguridad
+  }
+  function checkRelay(){
+    relayRaf = null;
+    if (!map.getLayer(ID)) return;
+    if (map.getZoom() < 12){ relayArmed = true; setRelayHold(false); return; }
+    if (!relayArmed) return;
+    let ready = true;
+    try { ready = map.isSourceLoaded('openmaptiles'); } catch (_){}
+    setRelayHold(!ready);
+    if (ready && !map.isMoving()) relayArmed = false;
+  }
+  const scheduleRelay = () => { if (!relayRaf) relayRaf = requestAnimationFrame(checkRelay); };
+
    mapLoadPromise.then(() => {
     map.on('moveend', updateLocalRoads);
     updateLocalRoads();
+    map.on('zoom', scheduleRelay);
+    map.on('moveend', scheduleRelay);
+    map.on('sourcedata', e => { if (e.sourceId === 'openmaptiles' && relayArmed && map.getZoom() >= 12) scheduleRelay(); });
   });
 })();
 
