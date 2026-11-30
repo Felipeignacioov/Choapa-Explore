@@ -5400,6 +5400,17 @@ html.atmo-ui-fade :is(.nav-item, .chips-row .chip, .map-controls, .map-controls 
   font-size:12px; font-weight:700; color:#5FE1E8;
 }
 .ach-status{ min-height:16px; margin-top:4px; font-size:11.5px; line-height:1.45; color:var(--text-secondary); text-align:center; }
+/* Compartir (nov-2026): un solo formato 4:5 («Sello del Choapa»), vista previa más grande y botones
+   más cómodos para todas las edades. La invitación tras el desbloqueo usa la misma proporción. */
+.ach-preview.is-post{ height:min(46vh, 410px); }
+.ach-sheet p{ margin:4px 0 14px; }
+.ach-photos{ margin-top:16px; }
+.ach-slot{ width:60px; height:60px; border-radius:14px; }
+.ach-photos-label{ font-size:12.5px; }
+.ach-photos-label b{ font-size:13.5px; }
+.ach-row .ach-share{ padding:15px 16px; font-size:15px; }
+.ach-save{ padding:15px 18px; font-size:14px; }
+.ach-invite-card{ aspect-ratio:4/5; height:min(30vh, 240px); }
 
 /* «Invitación a compartir»: aparece UNA sola vez, justo después del anuncio de desbloqueo, encima de todo.
    Solo se cierra con la X o compartiendo; después queda el acceso discreto en la ficha (.pd-share-btn). */
@@ -10302,7 +10313,7 @@ function celebrateDiscovery(place){
 // así reabrir "Compartir" desde la ficha conserva las fotos y el formato que el usuario ya eligió.
 function ensureAchievementState(place){
   if (!achievementState || achievementState.place.id !== place.id){
-    achievementState = { place, comuna: comunaOfPlace(place), photos: [null, null], format:'story' };
+      achievementState = { place, comuna: comunaOfPlace(place), photos: [null, null], format:'post' };
     achievementState.build = buildAchievementImage(achievementState);
   }
   return achievementState;
@@ -10329,7 +10340,7 @@ function showShareInvite(place){
       <div class="ach-invite-stage"><div class="ach-invite-card is-busy"></div></div>
       <div class="ach-eyebrow">${achCheckSvg(16)}<span>Descubierta hoy · ${fecha}</span></div>
       <h3 id="achInviteTitle">Comparte tu logro</h3>
-      <p>Cuéntales a todos que descubriste <b></b>. Tu imagen ya está lista para tu historia o tu feed.</p>
+          <p>Cuéntales a todos que descubriste <b></b>. Tu imagen ya está lista para compartir.</p>
       <button class="ach-invite-cta" type="button">${ACH_SHARE_SVG}Compartir logro</button>
     </div>`;
   layer.querySelector('p b').textContent = place.name;
@@ -10420,7 +10431,9 @@ function achDrawCover(ctx, img, x, y, w, h, focusY){
 }
 // Imagen del logro: foto real del lugar, hasta 2 fotos del usuario en recuadros encima (collage)
 // y el texto. Dos formatos: historia 1080×1920 (9:16) y publicación 1080×1350 (4:5, feed).
-async function buildAchievementImage(st){
+async function buildAchievementImage(st){ return buildAchievementCard(st); } // diseño «Sello del Choapa» (nov-2026)
+// Diseño anterior (historia 9:16 / publicación 4:5): ya no se usa; se conserva por si se quiere volver atrás.
+async function buildAchievementImageAnterior(st){
   const { place, comuna } = st;
   const isPost = st.format === 'post';
   try { await document.fonts.load('800 100px Sora'); await document.fonts.load('600 40px Inter'); } catch (e){}
@@ -10535,6 +10548,173 @@ async function buildAchievementImage(st){
   return { blob, file, illustrated, format: st.format, canShare: !!(navigator.canShare && navigator.canShare({ files:[file] })) };
 }
 
+// Tarjeta «Sello del Choapa» (nov-2026): un solo formato 4:5 (1080×1350) que sirve igual para WhatsApp,
+// Instagram (feed e historia), Facebook y la galería. Foto grande arriba (la del lugar, o la tuya; con dos
+// fotos, se muestran lado a lado), un sello circular «Descubierto · Valle del Choapa», el nombre, la
+// localidad, las coordenadas reales del lugar y la marca abajo. Fondo azul noche con curvas de nivel.
+function achDmsLabel(value, pos, neg){
+  const a = Math.abs(value), d = Math.floor(a), m = Math.round((a - d) * 60);
+  return `${m === 60 ? d + 1 : d}°${String(m === 60 ? 0 : m).padStart(2, '0')}′ ${value < 0 ? neg : pos}`;
+}
+function achDrawSeal(ctx, cx, cy, r){
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(-10 * Math.PI / 180);
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 12;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = '#0A1B29'; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 5; ctx.strokeStyle = '#5FE1E8';
+  ctx.beginPath(); ctx.arc(0, 0, r - 8, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(95,225,232,0.45)';
+  ctx.beginPath(); ctx.arc(0, 0, r - 44, 0, Math.PI * 2); ctx.stroke();
+  // Texto alrededor del sello, letra por letra
+  const text = 'DESCUBIERTO · VALLE DEL CHOAPA · ';
+  ctx.font = '700 19px Sora, system-ui, sans-serif'; ctx.fillStyle = '#E8F7F8';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tr = r - 26, step = (Math.PI * 2) / text.length;
+  [...text].forEach((ch, i) => {
+    ctx.save(); ctx.rotate(i * step); ctx.translate(0, -tr); ctx.fillText(ch, 0, 0); ctx.restore();
+  });
+  // Centro: check turquesa
+  ctx.beginPath(); ctx.arc(0, 0, r - 58, 0, Math.PI * 2); ctx.fillStyle = '#5FE1E8'; ctx.fill();
+  const k = (r - 58) / 34;
+  ctx.lineWidth = 7 * k; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#06222A';
+  ctx.beginPath(); ctx.moveTo(-14 * k, 1 * k); ctx.lineTo(-4 * k, 11 * k); ctx.lineTo(15 * k, -10 * k); ctx.stroke();
+  ctx.restore();
+}
+async function buildAchievementCard(st){
+  const { place, comuna } = st;
+  try { await document.fonts.load('800 100px Sora'); await document.fonts.load('700 40px Sora'); await document.fonts.load('600 40px Inter'); } catch (e){}
+  const W = 1080, H = 1350, M = 56, R = 44;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  // La foto del lugar y el logo se cargan una sola vez por logro (no en cada vista previa)
+  if (!st.baseImgs) st.baseImgs = Promise.all([loadAchievementImage(place.image, true), loadAchievementImage(ACHIEVEMENT_LOGO, true)]);
+  const userUrls = st.photos.filter(Boolean).map(f => URL.createObjectURL(f));
+  const [[photo, logo], mine] = await Promise.all([
+    st.baseImgs,
+    Promise.all(userUrls.map(u => loadAchievementImage(u, false))),
+  ]);
+  userUrls.forEach(u => URL.revokeObjectURL(u));
+  const userImgs = mine.filter(Boolean).slice(0, ACHIEVEMENT_MAX_PHOTOS);
+
+  // Fondo: azul noche de la app, brillo turquesa abajo y curvas de nivel muy tenues (relieve del valle)
+  ctx.fillStyle = '#07131F'; ctx.fillRect(0, 0, W, H);
+  let g = ctx.createRadialGradient(W * 0.5, H * 1.02, 40, W * 0.5, H * 1.02, W * 0.95);
+  g.addColorStop(0, 'rgba(22,184,196,0.18)'); g.addColorStop(1, 'rgba(22,184,196,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(95,225,232,0.07)';
+  for (let i = 0; i < 15; i++){
+    const base = 830 + i * 36;
+    ctx.beginPath();
+    for (let x = -20; x <= W + 20; x += 20){
+      const y = base + Math.sin(x / 190 + i * 0.55) * 22 + Math.sin(x / 83 + i * 1.3) * 9;
+      if (x === -20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Ventana de fotos: tus fotos si las sumaste (dos = lado a lado); si no, la foto del lugar
+  const PX = M, PY = M, PW = W - M * 2, PH = 730;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16;
+  achRoundRect(ctx, PX, PY, PW, PH, R); ctx.fillStyle = '#0D2232'; ctx.fill();
+  ctx.restore();
+  let illustrated = false;
+  ctx.save();
+  achRoundRect(ctx, PX, PY, PW, PH, R); ctx.clip();
+  if (userImgs.length === 2){
+    const gap = 10, hw = (PW - gap) / 2;
+    achDrawCover(ctx, userImgs[0], PX, PY, hw, PH, 0.38);
+    achDrawCover(ctx, userImgs[1], PX + hw + gap, PY, hw, PH, 0.38);
+    ctx.fillStyle = '#07131F'; ctx.fillRect(PX + hw, PY, gap, PH);
+  } else if (userImgs.length === 1){
+    achDrawCover(ctx, userImgs[0], PX, PY, PW, PH, 0.38);
+  } else {
+    illustrated = !photo;
+    if (photo){
+      try { achDrawCover(ctx, photo, PX, PY, PW, PH, 0.55); ctx.getImageData(PX + 10, PY + 10, 1, 1); } // falla si la foto no se puede usar (CORS)
+      catch (e){ illustrated = true; }
+    }
+    if (illustrated){
+      const gi = ctx.createLinearGradient(0, PY, 0, PY + PH);
+      gi.addColorStop(0, '#12324A'); gi.addColorStop(1, '#081826');
+      ctx.fillStyle = gi; ctx.fillRect(PX, PY, PW, PH);
+      [[0.55, 'rgba(170,212,226,0.26)'], [0.66, 'rgba(160,205,220,0.2)'], [0.77, 'rgba(150,200,215,0.15)']].forEach(([y, col], i) => {
+        ctx.beginPath(); ctx.moveTo(PX, PY + PH * y);
+        for (let x = 0; x <= PW; x += 40) ctx.lineTo(PX + x, PY + PH * y - Math.abs(Math.sin(x / 170 + i * 1.7)) * 80 * (1 + x / PW));
+        ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
+      });
+    }
+  }
+  // Sombra suave arriba para la etiqueta de categoría
+  g = ctx.createLinearGradient(0, PY, 0, PY + 180); g.addColorStop(0, 'rgba(5,14,22,0.45)'); g.addColorStop(1, 'rgba(5,14,22,0)');
+  ctx.fillStyle = g; ctx.fillRect(PX, PY, PW, 180);
+  ctx.restore();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+  achRoundRect(ctx, PX + 1, PY + 1, PW - 2, PH - 2, R - 1); ctx.stroke();
+
+  // Etiqueta de categoría (dato real del lugar), arriba a la izquierda de la foto
+  const tag = primaryExperienceTag(place);
+  if (tag && tag.id !== 'todos'){
+    ctx.font = '700 28px Inter, system-ui, sans-serif';
+    const tw = ctx.measureText(tag.label).width, th = 54, tx = PX + 28, ty = PY + 28;
+    achRoundRect(ctx, tx, ty, tw + 70, th, th / 2); ctx.fillStyle = 'rgba(6,16,26,0.62)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(tx + 28, ty + th / 2, 8, 0, Math.PI * 2); ctx.fillStyle = expColor(tag) || '#5FE1E8'; ctx.fill();
+    ctx.fillStyle = '#F4F7FA'; ctx.textBaseline = 'middle'; ctx.fillText(tag.label, tx + 48, ty + th / 2 + 1);
+  }
+  if (illustrated){ ctx.font = '500 22px Inter, system-ui, sans-serif'; ctx.fillStyle = 'rgba(244,247,250,0.5)'; ctx.textBaseline = 'alphabetic'; ctx.fillText('Ilustración', PX + PW - 140, PY + PH - 28); }
+
+  // Sello: monta el borde inferior derecho de la foto
+  achDrawSeal(ctx, W - M - 128, PY + PH - 6, 124);
+
+  // Texto: «DESCUBRÍ», nombre (hasta 2 líneas, se achica si hace falta), localidad y coordenadas
+  const left = M + 8, maxW = W - left * 2;
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = '700 30px Inter, system-ui, sans-serif'; ctx.fillStyle = '#5FE1E8';
+  ctx.letterSpacing = '8px'; ctx.fillText('DESCUBRÍ', left, PY + PH + 92); ctx.letterSpacing = '0px';
+  let size = 92, lines = [];
+  const split = (s) => {
+    ctx.font = `800 ${s}px Sora, system-ui, sans-serif`;
+    const out = []; let line = '';
+    String(place.name || '').split(/\s+/).forEach(w => { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line){ out.push(line); line = w; } else line = t; });
+    if (line) out.push(line);
+    return out;
+  };
+  for (; size >= 64; size -= 4){ lines = split(size); if (lines.length <= 2 && lines.every(l => ctx.measureText(l).width <= maxW)) break; }
+  if (lines.length > 2){
+    lines = [lines[0], lines.slice(1).join(' ')];
+    while (lines[1].length > 1 && ctx.measureText(lines[1] + '…').width > maxW) lines[1] = lines[1].slice(0, -1);
+    lines[1] = lines[1].trimEnd() + '…';
+  }
+  const lineH = Math.round(size * 1.04);
+  let y = PY + PH + 112 + Math.round(size * 0.86);
+  ctx.fillStyle = '#FFFFFF';
+  lines.forEach((l, i) => ctx.fillText(l, left, y + i * lineH));
+  y += (lines.length - 1) * lineH;
+  ctx.font = '500 36px Inter, system-ui, sans-serif'; ctx.fillStyle = 'rgba(232,240,246,0.86)';
+  ctx.fillText([place.locality, comuna].filter(Boolean).join(' · '), left, y + 58);
+  if (isFinite(place.lat) && isFinite(place.lng)){
+    ctx.font = '600 26px Inter, system-ui, sans-serif'; ctx.fillStyle = 'rgba(95,225,232,0.72)';
+    ctx.letterSpacing = '2px'; ctx.fillText(`${achDmsLabel(place.lat, 'N', 'S')}  ·  ${achDmsLabel(place.lng, 'E', 'O')}`, left, y + 102); ctx.letterSpacing = '0px';
+  }
+
+  // Pie: marca a la izquierda, mención a la derecha
+  const fy = H - M - 14;
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(left, fy - 62, maxW, 2);
+  let bx = left;
+  if (logo){ try { ctx.drawImage(logo, bx, fy - 38, 44, 44); } catch (e){} bx += 58; }
+  ctx.font = '800 28px Sora, system-ui, sans-serif'; ctx.fillStyle = '#F4F7FA';
+  ctx.letterSpacing = '5px'; ctx.fillText('CHOAPA EXPLORE', bx, fy - 6); ctx.letterSpacing = '0px';
+  ctx.font = '700 30px Inter, system-ui, sans-serif'; ctx.fillStyle = '#5FE1E8'; ctx.textAlign = 'right';
+  ctx.fillText(ACHIEVEMENT_HANDLE, W - left, fy - 6); ctx.textAlign = 'left';
+
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+  const slug = String(place.name || 'experiencia').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+  const file = new File([blob], `${slug}-choapa-explore.jpg`, { type:'image/jpeg' });
+  // Solo la imagen (sin texto adjunto): así el menú de compartir muestra Instagram, Facebook, WhatsApp y "Guardar imagen".
+  return { blob, file, illustrated, format:'post', canShare: !!(navigator.canShare && navigator.canShare({ files:[file] })) };
+}
+
 // Guarda la imagen en el teléfono (Descargas / Fotos)
 function saveAchievementImage(res){
   const url = URL.createObjectURL(res.blob);
@@ -10557,15 +10737,11 @@ function openShareAchievement(){
     <div class="ach-sheet" role="dialog" aria-modal="true" aria-label="Comparte tu logro">
       <div class="ach-grab"></div>
       <button class="ach-sheet-close" type="button" aria-label="Cerrar">${ACH_CLOSE_SVG}</button>
-      <h3>Comparte tu logro</h3>
-      <p>En una historia, en tu feed o donde quieras.</p>
-      <div class="ach-format" role="tablist">
-        <button type="button" data-format="story" role="tab">Historia</button>
-        <button type="button" data-format="post" role="tab">Publicación</button>
-      </div>
+         <h3>Comparte tu descubrimiento</h3>
+      <p>Lista para WhatsApp, Instagram o Facebook.</p>
             <div class="ach-preview is-busy" aria-label="Preparando imagen…"></div>
       <div class="ach-photos">
-        <div class="ach-photos-label"><b>Tus fotos</b>Opcional · hasta ${ACHIEVEMENT_MAX_PHOTOS}</div>
+               <div class="ach-photos-label"><b>Suma tus fotos</b>Opcional · hasta ${ACHIEVEMENT_MAX_PHOTOS}</div>
         <button class="ach-slot" type="button" data-i="0" aria-label="Añadir foto 1"></button>
         <button class="ach-slot" type="button" data-i="1" aria-label="Añadir foto 2"></button>
       </div>
