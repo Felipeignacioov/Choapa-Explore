@@ -8107,6 +8107,11 @@ const MAP_REFERENCE_TEXT_COLOR = blendHex(roadColor(0.3), '#5FE1E8', 0.38);
       if (l.type === 'line' && /boundary/.test(l.id)){
         map.setPaintProperty(l.id, 'line-color', '#1B324A');
         map.setPaintProperty(l.id, 'line-opacity', 0.4);
+        // El mar (nov-2026): el límite del mar territorial (maritime = 1) se dibujaba como una línea recta en medio
+        // del océano. Se oculta solo esa; las fronteras en tierra quedan igual (no se borra ningún dato).
+        if (!JSON.stringify(l.filter || '').includes('maritime')){
+          map.setFilter(l.id, ['all', l.filter || true, ['!=', ['get','maritime'], 1]]);
+        }
       }
    }catch(e){ /* layer paint prop not applicable — skip */ }
   });
@@ -8130,6 +8135,9 @@ let comunaGlowFadeUntil = 1;   // respiración del glow de comunas (ver comuna-g
 let comunaGlowLastMult = '';
 let waterBreathLayer = null;   // respiración del agua (ver "El Pacífico respira")
 let waterBreathColor = '';
+// El mar (nov-2026): el mar abierto queda quieto y lo que respira es la luz de la costa (ver "El Pacífico respira").
+let coastBreathKey = '';
+const SEA_STILL = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; // sin movimiento si el teléfono lo pide
 const ambientTickCallbacks = [];
 function registerAmbientTick(fn){ ambientTickCallbacks.push(fn); }
 let ambientTickTimer = null;
@@ -8581,17 +8589,9 @@ function renderTerrainDepth(){
     // igual, pero mezclando desde el tono correcto en cada momento en vez de
     // siempre el mismo valor nocturno. Nada más de este bloque se toca:
     // mismo ciclo, misma amplitud (2.5%), mismos 240ms.
-    registerAmbientTick(() => {
+      registerAmbientTick(() => {
       if (!map.getLayer('water')) return;
-      // Respiración orgánica: dos ondas lentas combinadas (≈16 s y ≈7 s), nunca un pulso mecánico.
-      const t = performance.now();
-      const wave = 0.62 * Math.sin(t / 2600) + 0.38 * Math.sin(t / 1130 + 1.3); // -1 → 1, irregular
-      const wobble = (wave + 1) / 2 * ((currentResolvedAtmosphere && currentResolvedAtmosphere.waterShimmer) || 0.03);                                      // 0 → 3%
-      // Brilla hacia luz teal (no hacia blanco, que agrisa) y sin fundido propio: la variación
-      // por pulso es mínima, así no se reinicia una transición cada 240 ms (causa del titileo).
-          // Fluidez: solo se escribe cuando el color cambia de verdad (antes, cada 240 ms aunque fuera idéntico),
-      // y el contorno del agua tampoco tiene fundido: cada pulso le reiniciaba uno de 0,3 s y el mapa no
-      // paraba de dibujarse. El agua se ve exactamente igual.
+      // Fluidez: el contorno del agua no tiene fundido (cada escritura le reiniciaba uno de 0,3 s).
       const waterLayer = map.getLayer('water');
       if (waterBreathLayer !== waterLayer){
         waterBreathLayer = waterLayer;
@@ -8599,10 +8599,28 @@ function renderTerrainDepth(){
         map.setPaintProperty('water', 'fill-color-transition', { duration:0 });
         map.setPaintProperty('water', 'fill-outline-color-transition', { duration:0 });
       }
-      const waterColor = blendHex(currentWaterBase, '#5FE1E8', wobble);
-      if (waterColor === waterBreathColor) return;
-      waterBreathColor = waterColor;
-      map.setPaintProperty('water', 'fill-color', waterColor);
+      // El mar (nov-2026): antes TODO el océano subía y bajaba su luz hacia turquesa cada 240 ms. En tonos
+      // oscuros (sobre todo de noche, donde la oscilación era del 7 %) el color avanzaba a saltos de un nivel
+      // y se veía como un parpadeo de baja calidad. Ahora el mar abierto queda quieto: solo toma el color del
+      // momento del día (que ya cambia de a poco con la atmósfera)...
+      if (currentWaterBase !== waterBreathColor){
+        waterBreathColor = currentWaterBase;
+        map.setPaintProperty('water', 'fill-color', currentWaterBase);
+      }
+      // ...y lo que respira es la luz de la costa (plataforma costera): un degradado que sube y baja muy
+      // despacio (mismas dos ondas lentas de siempre, ≈16 s y ≈7 s), sin saltos visibles porque se reparte
+      // sobre toda la franja. waterShimmer sigue mandando: de noche la costa brilla un poco más.
+      if (SEA_STILL || !map.getLayer('coast-shelf')) return;
+      const f = (currentResolvedAtmosphere && currentResolvedAtmosphere.coastShelf) || 0;
+      if (f <= 0) return;
+      const t = performance.now();
+      const wave = 0.62 * Math.sin(t / 2600) + 0.38 * Math.sin(t / 1130 + 1.3); // -1 → 1, irregular
+      const amp = Math.min(0.08, ((currentResolvedAtmosphere && currentResolvedAtmosphere.waterShimmer) || 0.03) * 1.5);
+      const k = Math.round((1 + wave * amp) * 400) / 400; // pasos de 0,25 %: solo se escribe cuando cambia
+      const key = f.toFixed(3) + '|' + k;
+      if (key === coastBreathKey) return;
+      coastBreathKey = key;
+      map.setPaintProperty('coast-shelf', 'raster-opacity', coastShelfOpacity(f * k));
     });
 
     // 2) Textura costera — una segunda línea, más fina y difusa que coast-glow,
@@ -12832,16 +12850,16 @@ const TIME_ATMOSPHERE = {
   // edificios/agua) hacia DAY_LIGHT_TINT. 0 en dusk/night preserva su
   // apariencia exactamente igual a como está hoy; el resto de las claves
   // (bgTint, bgAmount, glowAmount, glowOpacity, illum) no se toca.
-  day:   { bgTint:null,      bgAmount:0,    glowAmount:0,    glowOpacity:0.05,  illum:315, dayLift:0.12, bgLift:0.14, hillshadeBoost:1.26, hillshadeLocalityDamp:0.9, hillshadeHighlight:0.15, hillshadeAccent:'#0A1A1E', waterLife:0.5, vignette:{ top:0.76, bottom:0.64, edge:0.36 }, coastShelf:0.75, coastShelfHue:6, coastShelfSat:-0.10, coastShelfBright:0.95, shorelineColor:'#C2F0F2', shorelineOp:0.38 },
+  day:   { bgTint:null,      bgAmount:0,    glowAmount:0,    glowOpacity:0.05,  illum:315, dayLift:0.12, bgLift:0.14, hillshadeBoost:1.26, hillshadeLocalityDamp:0.9, hillshadeHighlight:0.15, hillshadeAccent:'#0A1A1E', waterLife:0.5, waterTint:'#15587A', waterLift:0.30, vignette:{ top:0.76, bottom:0.64, edge:0.36 }, coastShelf:0.75, coastShelfHue:6, coastShelfSat:-0.10, coastShelfBright:0.95, shorelineColor:'#C2F0F2', shorelineOp:0.38 },
   // midday — mismo resto de valores que "day" (nunca cambia el mood de
   // categoría, el glow ni el ángulo de sombra), solo dayLift mucho más
   // fuerte: de un matiz sutil (8%) a un salto real de luminosidad (42%),
   // acotado a las mismas 4 capas de terreno que ya toca applyDayLightLift()
   // — el chrome de la interfaz (header, buscador, chips, sheet) no se toca
   // en este cambio.
-     midday:{ bgTint:null,      bgAmount:0,    glowAmount:0,    glowOpacity:0.05,  illum:315, dayLift:0.42, bgLift:0.42, bgLiftTint:'#728C7D', liftTint:'#2482A9', layerTints:{ vegetation:'#387F62', residential:'#596165', building:'#808580' }, hillshadeShadow:'#0B1519', hillshadeAccent:'#0E2328', hillshadeBoost:1.3, hillshadeLocalityDamp:0.78, hillshadeHighlightRGB:'196,228,186', hillshadeHighlight:0.23, vignette:{ top:0.56, bottom:0.44, edge:0.28 }, reliefSecond:1, waterLife:1, coastShelf:1 },
- dusk:  { bgTint:'#2E0F17', bgAmount:0.16, glowAmount:0.12, glowOpacity:0.055, illum:292, dayLift:0, hillshadeHighlight:0.16, hillshadeHighlightRGB:'214,92,88', hillshadeShadow:'#040306', hillshadeAccent:'#260810', hillshadeBoost:1.2, hillshadeLocalityDamp:0.85, vignette:{ top:0.88, bottom:0.76, edge:0.50 }, waterTint:'#1A2A46', waterLift:0.40, waterLife:0.3, coastShelf:0.60, coastShelfHue:178, coastShelfSat:-0.20, coastShelfBright:0.95, shorelineColor:'#F6D6C0', shorelineOp:0.36, sunWash:1, moodYield:0.7 },
-night: { bgTint:'#4A2C6A', bgAmount:0.22, glowAmount:0.18, glowOpacity:0.07, illum:300, dayLift:0.16, layerTints:{ vegetation:'#12241D', residential:'#C8913F', building:'#C8913F' }, vignette:{ top:0.90, bottom:0.76, edge:0.50 }, roadLight:0.12, moonWash:1, hillshadeHighlight:0.13, hillshadeHighlightRGB:'200,196,255', hillshadeShadow:'#04060F', hillshadeAccent:'#120B2A', hillshadeBoost:1.12, hillshadeLocalityDamp:0.9, waterTint:'#0C2538', waterLift:0.5,coastGlow:1, waterShimmer:0.07, waterLife:0.35, coastShelf:0.45, coastShelfHue:40, coastShelfSat:-0.50, coastShelfBright:0.65,warmGlow:1, shorelineColor:'#C9CBE8', shorelineOp:0.26 },
+     midday:{ bgTint:null,      bgAmount:0,    glowAmount:0,    glowOpacity:0.05,  illum:315, dayLift:0.42, bgLift:0.42, bgLiftTint:'#728C7D', liftTint:'#2482A9', layerTints:{ vegetation:'#387F62', residential:'#596165', building:'#808580' }, hillshadeShadow:'#0B1519', hillshadeAccent:'#0E2328', hillshadeBoost:1.3, hillshadeLocalityDamp:0.78, hillshadeHighlightRGB:'196,228,186', hillshadeHighlight:0.23, vignette:{ top:0.56, bottom:0.44, edge:0.28 }, reliefSecond:1, waterLife:1, waterTint:'#1A6486', waterLift:0.42, coastShelf:1 },
+ dusk:  { bgTint:'#2E0F17', bgAmount:0.16, glowAmount:0.12, glowOpacity:0.055, illum:292, dayLift:0, hillshadeHighlight:0.16, hillshadeHighlightRGB:'214,92,88', hillshadeShadow:'#040306', hillshadeAccent:'#260810', hillshadeBoost:1.2, hillshadeLocalityDamp:0.85, vignette:{ top:0.88, bottom:0.76, edge:0.50 }, waterTint:'#16264A', waterLift:0.5, waterLife:0.3, coastShelf:0.60, coastShelfHue:178, coastShelfSat:0, coastShelfBright:0.95, shorelineColor:'#F6D6C0', shorelineOp:0.36, sunWash:1, moodYield:0.7 },
+night: { bgTint:'#4A2C6A', bgAmount:0.22, glowAmount:0.18, glowOpacity:0.07, illum:300, dayLift:0.16, layerTints:{ vegetation:'#12241D', residential:'#C8913F', building:'#C8913F' }, vignette:{ top:0.90, bottom:0.76, edge:0.50 }, roadLight:0.12, moonWash:1, hillshadeHighlight:0.13, hillshadeHighlightRGB:'200,196,255', hillshadeShadow:'#04060F', hillshadeAccent:'#120B2A', hillshadeBoost:1.12, hillshadeLocalityDamp:0.9, waterTint:'#061424', waterLift:0.72, coastGlow:0.55, waterShimmer:0.07, waterLife:0.35, coastShelf:0.55, coastShelfHue:28, coastShelfSat:-0.22, coastShelfBright:0.85,warmGlow:1, shorelineColor:'#CDD8F2', shorelineOp:0.30 },
 };
 let currentDayPeriod = null;
 // Legibilidad al sol: con luz de día (day y midday) se activa .sun-legible en <html>.
@@ -12965,6 +12983,10 @@ const COAST_SHELF_BOUNDS = { west:-72.265, east:-71.0, north:-30.425, south:-32.
 const COAST_SHELF_STRENGTH = 0.38;   // validado por consola (punto medio entre A y B)
 const COAST_SHELF_REACH_KM = 5;
 const COAST_SHELF_RGB = [95, 205, 210];
+// El mar (nov-2026): segunda franja, mucho más ancha y tenue, en la misma imagen. El mar se aclara de a poco
+// desde mar adentro hacia la costa (profundidad), en vez de ser un color plano con un borde claro.
+const COAST_SHELF_FAR_KM = 20;
+const COAST_SHELF_FAR_STRENGTH = 0.14;
 function coastShelfOpacity(f){
   return ['interpolate', ['linear'], ['zoom'],
     7, +(1 * f).toFixed(3),
@@ -13032,19 +13054,23 @@ function buildCoastShelf(waterLayer){
   const r = Math.max(1, Math.round(COAST_SHELF_REACH_KM * pxPerKm / 2));
   const a = Float32Array.from(land), t = new Float32Array(W * H);
   const clamp = (v, m) => v < 0 ? 0 : (v > m ? m : v);
-  const pass = (s, d, horiz) => {
-    const len = horiz ? W : H, lines = horiz ? H : W, k = 1 / (2 * r + 1);
+    const pass = (s, d, horiz, rr = r) => {
+    const len = horiz ? W : H, lines = horiz ? H : W, k = 1 / (2 * rr + 1);
     for (let l = 0; l < lines; l++){
       const idx = i => horiz ? l * W + i : i * W + l;
       let acc = 0;
-      for (let i = -r; i <= r; i++) acc += s[idx(clamp(i, len - 1))];
+      for (let i = -rr; i <= rr; i++) acc += s[idx(clamp(i, len - 1))];
       for (let i = 0; i < len; i++){
         d[idx(i)] = acc * k;
-        acc += s[idx(clamp(i + r + 1, len - 1))] - s[idx(clamp(i - r, len - 1))];
+        acc += s[idx(clamp(i + rr + 1, len - 1))] - s[idx(clamp(i - rr, len - 1))];
       }
     }
   };
   for (let n = 0; n < 3; n++){ pass(a, t, true); pass(t, a, false); }
+  // Franja lejana (profundidad): el mismo difuminado, pero de ~20 km
+  const rFar = Math.max(1, Math.round(COAST_SHELF_FAR_KM * pxPerKm / 2));
+  const b = Float32Array.from(land);
+  for (let n = 0; n < 3; n++){ pass(b, t, true, rFar); pass(t, b, false, rFar); }
 
   // Plataforma: solo sobre el mar, más intensa en la orilla, con los bordes del lienzo desvanecidos
   const out = ctx.createImageData(W, H);
@@ -13054,8 +13080,9 @@ function buildCoastShelf(waterLayer){
     const i = y * W + x, ocean = 1 - land[i];
     if (ocean <= 0) continue;
     const fade = Math.min(1, Math.min(x, y, W - 1 - x, H - 1 - y) / edge);
-    const alpha = Math.min(1, a[i] * 2) * ocean * COAST_SHELF_STRENGTH * fade;
-    out.data[i * 4] = cr; out.data[i * 4 + 1] = cg; out.data[i * 4 + 2] = cb; out.data[i * 4 + 3] = Math.round(alpha * 255);
+      const alpha = Math.min(1, (Math.min(1, a[i] * 2) * COAST_SHELF_STRENGTH + Math.min(1, b[i] * 2) * COAST_SHELF_FAR_STRENGTH) * ocean * fade);
+    // Tramado imperceptible (±½ nivel): evita las franjas verticales que aparecían en degradados tan suaves
+    out.data[i * 4] = cr; out.data[i * 4 + 1] = cg; out.data[i * 4 + 2] = cb; out.data[i * 4 + 3] = Math.max(0, Math.min(255, Math.round(alpha * 255 + Math.random() - 0.5)));
   }
   ctx.putImageData(out, 0, 0);
 
