@@ -1028,6 +1028,9 @@ body.map-covered .tg-edge::after{animation-play-state:paused;}
 .locality-marker.sublocality.tier-primary .loc-halo{
   filter: opacity(calc(1 + var(--loc-tier-diff, 0) * 0.35));
 }
+/* Cartografía (nov-2026): la localidad principal se dibuja por encima de sus vecinas,
+   para que su nombre no quede tapado por el punto de otra (ej. «Salamanca Centro» bajo Chalinga). */
+.locality-marker.sublocality.tier-primary{ z-index:3; }
 /* Todas las sub-localidades: se desvanecen al acercarse al borde lateral de la pantalla
    (--edge-fade lo calcula JS; sin valor = 1, sin efecto). */
 .locality-marker.sublocality .loc-visual{opacity:var(--edge-fade, 1);}
@@ -7634,13 +7637,13 @@ function applyStreetLuminosity(){
   }
   if (map.getLayer('highway_major_inner')){
     map.setPaintProperty('highway_major_inner', 'line-color', ['case', isTrunk, '#82959E', P]);
-   map.setPaintProperty('highway_major_inner', 'line-opacity', ['interpolate', ['linear'], ['zoom'], 11.5, ['case', isTrunk, 1, 0.9], 12.45, ['match', ['get','class'], ['motorway','trunk'], 1, 'tertiary', 0.82, 0.9]]); // jerarquía urbana (variante C): terciarias un escalón menos
+    map.setPaintProperty('highway_major_inner', 'line-opacity', ['interpolate', ['linear'], ['zoom'], 11, ['match', ['get','class'], ['motorway','trunk'], 1, 'primary', 0.9, 'secondary', 0.78, 0.9], 11.5, ['case', isTrunk, 1, 0.9], 12.45, ['match', ['get','class'], ['motorway','trunk'], 1, 'tertiary', 0.82, 0.9]]); // jerarquía urbana (variante C): terciarias un escalón menos · cartografía (nov-2026): desde 11 la secundaria empalma con la vista de comuna (0.78)
   }
   if (map.getLayer('highway_minor')){
     map.setPaintProperty('highway_minor', 'line-color', ['interpolate', ['linear'], ['zoom'],
       10.5, blendHex('#5C7A88', '#0B1726', 0.45), 11.5, blendHex('#5C7A88', '#0B1726', 0.555), 12.45, blendHex(P, '#0B1726', 0.15)]); // jerarquía urbana (variante C): tono más profundo
     map.setPaintProperty('highway_minor', 'line-opacity', ['interpolate', ['linear'], ['zoom'],
-     8.8, 0.30, 10.5, 0.46, 11.5, 0.6, 12.45, 0.60, 16, 0.68]); // jerarquía urbana (variante C): más suaves
+     8.8, 0.30, 10.5, 0.46, 11.5, 0.5, 12.0, 0.24, 12.35, 0.6, 16, 0.68]); // jerarquía urbana (variante C): más suaves · cartografía (nov-2026): entre 12 y 12,35 se cruza con local-roads (sin hueco ni aparición de golpe)
     map.setPaintProperty('highway_minor', 'line-width', ['interpolate', ['linear'], ['zoom'],
       8.8, 0.6, 10.5, 1.1, 11.5, 1.12, 12.45, 0.96, 14, 1.12, 16, 1.6, 18, 1.92]); // 20% más finas en la ciudad
   }
@@ -7826,11 +7829,13 @@ function tintMapLayers(){
           // crecen y se aclaran para separarse de las calles menores/urbanas (variante A validada por consola).
           const byClass = (t, p) => ['case', isTrunk, t, p];
           map.setPaintProperty(l.id, 'line-color', ['interpolate', ['linear'], ['zoom'],
-                     9, byClass('#82959E', '#7A95A3'), 10.2, byClass('#82959E', '#8CA7B4')]); // Ruta 5: 20% menos de brillo que #A3BAC5
+                                      9, byClass('#82959E', '#7A95A3'), 10.2, byClass('#82959E', '#8CA7B4')]); // Ruta 5: 20% menos de brillo que #A3BAC5
+          // Cartografía (nov-2026): las secundarias un escalón por debajo de las principales (antes se veían iguales).
+          const byRoad = (t, p, s) => ['match', ['get','class'], ['motorway', 'trunk'], t, 'primary', p, s];
           map.setPaintProperty(l.id, 'line-opacity', ['interpolate', ['linear'], ['zoom'],
-            9, byClass(0.95, 0.75), 10.2, byClass(1, 0.90)]);
+            9, byRoad(0.95, 0.75, 0.62), 10.2, byRoad(1, 0.90, 0.78)]);
           map.setPaintProperty(l.id, 'line-width', ['interpolate', ['linear'], ['zoom'],
-                      6, byClass(1.2, 0.71), 9, byClass(1.6, 0.95), 10.2, byClass(2.2, 1.6), 11, byClass(2.6, 2.2)]); // en 11 empalma con highway_major_inner
+                      6, byRoad(1.2, 0.71, 0.6), 9, byRoad(1.6, 0.95, 0.8), 10.2, byRoad(2.2, 1.6, 1.35), 11, byRoad(2.6, 2.2, 1.98)]); // en 11 empalma con highway_major_inner
           map.setPaintProperty(l.id, 'line-blur', 0);
           if (!map.getLayer('road-regional-casing')){
             map.addLayer({
@@ -8007,18 +8012,17 @@ const MAP_REFERENCE_TEXT_COLOR = blendHex(roadColor(0.3), '#5FE1E8', 0.38);
         // visibles) el comportamiento queda exactamente igual que antes.
         map.setPaintProperty(l.id, 'text-opacity', [
           'interpolate', ['linear'], ['zoom'],
-          10.5, 0,
-          10.8, 0.12,
-                   12.4, 0.12,
-          12.5, 0.2,
-          13, 0.38,
-          16, 0.55,
+                   10.5, 0,
+          12.38, 0, // cartografía (nov-2026): ocultas mientras se ven las localidades (antes 12–20 %, ilegibles)
+          12.45, 0.5, // legibles al entrar a una localidad
+          13, 0.55,
+          16, 0.62,
         ]);
         map.setPaintProperty(l.id, 'text-color', MAP_REFERENCE_TEXT_COLOR);
                map.setPaintProperty(l.id, 'text-halo-color', 'rgba(11,23,38,0.6)');
         map.setPaintProperty(l.id, 'text-halo-width', 0.9);
         map.setPaintProperty(l.id, 'text-halo-blur', 0.35); // calidad percibida: borde del nombre nítido (antes difuminado en 1)
-        map.setLayoutProperty(l.id, 'text-size', 9.2);
+               map.setLayoutProperty(l.id, 'text-size', ['interpolate', ['linear'], ['zoom'], 12.4, 10, 15, 10.5]); // cartografía (nov-2026): antes 9.2 fijo
         map.setLayoutProperty(l.id, 'text-font', MAP_REFERENCE_TEXT_FONT);
         // Estas etiquetas llegan crudas de OSM en MAYÚSCULA SOSTENIDA (ej.
         // "VILLA EL FARO", "CANCHA BRAVA") — nunca se eliminan, siguen siendo
@@ -11399,15 +11403,32 @@ const EDGE_FADE_BAND_PX = 72; // distancia al borde donde empieza a desvanecerse
 // ancho se guarda y se renueva solo si cambia el tamaño del mapa; y la variable de cada localidad se
 // escribe solo cuando su valor cambia (las del centro, siempre 1, ya no se tocan). Se ve igual.
 let edgeFadeMapWidth = 0;
-const resetEdgeFadeMapWidth = () => { edgeFadeMapWidth = 0; };
+// Cartografía (nov-2026): además de los bordes laterales, las localidades se desvanecen al acercarse al
+// encabezado (logo + chips), para que sus nombres no se dibujen entre los botones. El borde inferior del
+// encabezado se guarda igual que el ancho: solo se vuelve a leer si cambia el tamaño del mapa o del encabezado.
+const EDGE_FADE_TOP_START_PX = 24, EDGE_FADE_TOP_BAND_PX = 60;
+let edgeFadeTopPx = -1;
+const resetEdgeFadeMapWidth = () => { edgeFadeMapWidth = 0; edgeFadeTopPx = -1; };
 map.on('resize', resetEdgeFadeMapWidth);
 window.addEventListener('resize', resetEdgeFadeMapWidth);
+(() => {
+  const ui = document.querySelector('.top-ui');
+  if (ui && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { edgeFadeTopPx = -1; scheduleEdgeFadeCheck(); }).observe(ui);
+})();
+function readEdgeFadeTop(){
+  const ui = document.querySelector('.top-ui');
+  edgeFadeTopPx = ui ? Math.max(0, ui.getBoundingClientRect().bottom - map.getContainer().getBoundingClientRect().top) : 0;
+  return edgeFadeTopPx;
+}
 function updateSublocalityEdgeFade(){
   if (!sublocalityMarkers.length) return;
   const w = edgeFadeMapWidth || (edgeFadeMapWidth = map.getContainer().clientWidth);
+  const top = (edgeFadeTopPx >= 0 ? edgeFadeTopPx : readEdgeFadeTop()) + EDGE_FADE_TOP_START_PX;
   sublocalityMarkers.forEach(marker => {
-    const x = map.project(marker.getLngLat()).x;
-    const t = Math.min(Math.max(Math.min(x, w - x) / EDGE_FADE_BAND_PX, 0), 1);
+    const p = map.project(marker.getLngLat());
+    const tx = Math.min(Math.max(Math.min(p.x, w - p.x) / EDGE_FADE_BAND_PX, 0), 1);
+    const ty = Math.min(Math.max((p.y - top) / EDGE_FADE_TOP_BAND_PX, 0), 1);
+    const t = Math.min(tx, ty);
     const fade = (t * t * (3 - 2 * t)).toFixed(3); // suavizado
     if (marker._edgeFade === fade) return;
     marker._edgeFade = fade;
@@ -21447,7 +21468,7 @@ setStatus('Revisa tu correo. Si recibes nuestro correo, encontrarás un enlace p
       layout:{ 'line-join':'round', 'line-cap':'round' },
       paint:{
         'line-color': byClass('#5E7886', '#465E6C'),
-        'line-opacity': ['interpolate', ['linear'], ['zoom'], 9.6, 0, 10.1, byClass(0.55, 0.32), 11.6, byClass(0.55, 0.32), 12.2, 0],
+              'line-opacity': ['interpolate', ['linear'], ['zoom'], 9.6, 0, 10.1, byClass(0.55, 0.32), 12.0, byClass(0.55, 0.32), 12.35, 0], // cartografía (nov-2026): se mantiene hasta 12 y se cruza con highway_minor
         'line-width': ['interpolate', ['linear'], ['zoom'], 9.6, byClass(0.8, 0.5), 11, byClass(1.1, 0.7), 12.2, byClass(1.3, 0.8)],
       },
     }, beforeId);
