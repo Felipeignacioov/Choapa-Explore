@@ -8687,13 +8687,17 @@ function renderTerrainDepth(){
     // Zoom suave (nov-2026): antes era un círculo enorme; MapLibre lo recortaba en el borde de las baldosas y,
     // al hacer zoom, la luz aparecía y desaparecía de golpe. Ahora es una imagen fija sobre el mar (como la
     // plataforma costera): mismo tamaño y forma, sin recortes, y cambia de brillo siempre de forma gradual.
-    map.addSource('sea-glow', { type:'image', url: seaGlowImage('#B9C8F0'), coordinates: SEA_GLOW_COORDS });
+       // La imagen nace ya con el color del momento del día: así no se reemplaza mientras todavía está cargando
+    // (eso cancelaba la primera carga y dejaba un error «AbortError» en la consola al abrir la app).
+    let seaGlowColor0 = '#B9C8F0';
+    try { seaGlowColor0 = computeAtmosphereAt(atmosphereNow()).seaGlowColor || seaGlowColor0; } catch (e) { /* se queda el plateado */ }
+    map.addSource('sea-glow', { type:'image', url: seaGlowImage(seaGlowColor0), coordinates: SEA_GLOW_COORDS });
     map.addLayer({
       id:'sea-glow', type:'raster', source:'sea-glow',
       layout:{ visibility:'none' },
       paint:{ 'raster-opacity':0, 'raster-fade-duration':0, 'raster-resampling':'linear' },
     }, coastBeforeId);
-    seaGlowColorShown = '#B9C8F0';
+    seaGlowColorShown = seaGlowColor0;
     applySeaGlow(currentResolvedAtmosphere);
     /* ---- Profundidad hacia mar abierto — mismo lenguaje visual del río ----
        Línea norte-sur, muy ancha y difusa (mismo patrón blur/opacidad por
