@@ -10573,9 +10573,84 @@ function achCanUse(img){
 function achSharerName(){
   try { return getDisplayName(currentAuthUser) || null; } catch (e){ return null; }
 }
-// Sello premium (nov-2026): aro con degradado turquesa (efecto metálico), texto alrededor y, al centro, la
-// primera foto original de la experiencia, atenuada, con el mismo check encima. Sin foto usable: centro oscuro.
+// Sello «Vidrio» (nov-2026): disco de vidrio esmerilado (desenfoca lo que hay detrás), filos blancos finos,
+// «DESCUBIERTO» arriba y «VALLE DEL CHOAPA» abajo, y al centro la primera foto de la experiencia, atenuada,
+// con el check «Trazo fino». Todo se escala según r (124 = tamaño de referencia de la publicación).
 function achDrawSeal(ctx, cx, cy, r, photo){
+  const TILT = -10 * Math.PI / 180, f = r / 124;
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(TILT);
+  // Vidrio: sombra suave, lo de atrás desenfocado (si el teléfono no lo soporta, queda solo el velo) y un brillo arriba
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 36 * f; ctx.shadowOffsetY = 12 * f;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(7,19,31,0.35)'; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.clip();
+  try {
+    const pad = 30;
+    ctx.rotate(-TILT);
+    ctx.filter = `blur(${Math.round(14 * f)}px)`;
+    ctx.drawImage(ctx.canvas, cx - r - pad, cy - r - pad, (r + pad) * 2, (r + pad) * 2, -r - pad, -r - pad, (r + pad) * 2, (r + pad) * 2);
+    ctx.filter = 'none';
+    ctx.rotate(TILT);
+  } catch (e){ ctx.filter = 'none'; }
+  ctx.fillStyle = 'rgba(8,20,32,0.5)'; ctx.fillRect(-r, -r, r * 2, r * 2);
+  const sheen = ctx.createLinearGradient(0, -r, 0, r);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.12)'); sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sheen; ctx.fillRect(-r, -r, r * 2, r * 2);
+  ctx.restore();
+  // Filo exterior blanco fino
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.beginPath(); ctx.arc(0, 0, r - 1, 0, Math.PI * 2); ctx.stroke();
+  // Texto en arco, al derecho arriba y abajo, con dos puntos turquesa a los lados
+  ctx.font = `600 ${Math.round(15 * f)}px Inter, system-ui, sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.94)';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tr = r - 24 * f, sp = 5.5 * f;
+  const arcText = (txt, top) => {
+    const ws = [...txt].map(ch => ctx.measureText(ch).width + sp);
+    const total = ws.reduce((a, b) => a + b, 0) - sp;
+    let acc = 0;
+    [...txt].forEach((ch, i) => {
+      const off = (acc + (ws[i] - sp) / 2 - total / 2) / tr;
+      const a = top ? -Math.PI / 2 + off : Math.PI / 2 - off;
+      ctx.save(); ctx.rotate(top ? a + Math.PI / 2 : a - Math.PI / 2); ctx.translate(0, top ? -tr : tr); ctx.fillText(ch, 0, 0); ctx.restore();
+      acc += ws[i];
+    });
+  };
+  arcText('DESCUBIERTO', true);
+  arcText('VALLE DEL CHOAPA', false);
+  ctx.fillStyle = '#5FE1E8';
+  [0, Math.PI].forEach(a => { ctx.beginPath(); ctx.arc(Math.cos(a) * tr, Math.sin(a) * tr, 3.5 * f, 0, Math.PI * 2); ctx.fill(); });
+  // Centro: la primera foto de la experiencia, derecha y atenuada
+  const ri = r - 42 * f;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0, 0, ri, 0, Math.PI * 2); ctx.clip();
+  if (achCanUse(photo)){
+    ctx.rotate(-TILT);
+    const ps = Math.max((ri * 2) / photo.width, (ri * 2) / photo.height);
+    ctx.drawImage(photo, -photo.width * ps / 2, -photo.height * ps / 2, photo.width * ps, photo.height * ps);
+    ctx.rotate(TILT);
+    ctx.fillStyle = 'rgba(6,16,26,0.45)'; ctx.fillRect(-ri, -ri, ri * 2, ri * 2);
+  } else {
+    ctx.fillStyle = '#0E2A3A'; ctx.fillRect(-ri, -ri, ri * 2, ri * 2);
+  }
+  const vg = ctx.createRadialGradient(0, 0, ri * 0.35, 0, 0, ri);
+  vg.addColorStop(0, 'rgba(6,16,26,0)'); vg.addColorStop(1, 'rgba(6,16,26,0.55)');
+  ctx.fillStyle = vg; ctx.fillRect(-ri, -ri, ri * 2, ri * 2);
+  ctx.restore();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.beginPath(); ctx.arc(0, 0, ri, 0, Math.PI * 2); ctx.stroke();
+  // Check «Trazo fino»: blanco, fino y alargado, con brillo turquesa suave; siempre derecho
+  const cs = ri * 0.56;
+  ctx.rotate(-TILT);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(95,225,232,0.65)'; ctx.shadowBlur = 16 * f;
+  ctx.lineWidth = 6 * f; ctx.strokeStyle = '#F6FCFD';
+  ctx.beginPath(); ctx.moveTo(-0.46 * cs, 0.02 * cs); ctx.lineTo(-0.14 * cs, 0.34 * cs); ctx.lineTo(0.5 * cs, -0.32 * cs); ctx.stroke();
+  ctx.restore();
+}
+// Sello anterior («premium» turquesa): ya no se usa; se conserva por si se quiere volver atrás.
+function achDrawSealAnterior(ctx, cx, cy, r, photo){
   ctx.save();
   ctx.translate(cx, cy); ctx.rotate(-10 * Math.PI / 180);
   // Disco base con sombra
@@ -10713,7 +10788,7 @@ async function buildAchievementCard(st){
   if (illustrated){ ctx.font = '500 22px Inter, system-ui, sans-serif'; ctx.fillStyle = 'rgba(244,247,250,0.5)'; ctx.textBaseline = 'alphabetic'; ctx.fillText('Ilustración', PX + PW - 140, PY + PH - 28); }
 
   // Sello: monta el borde inferior derecho de la foto
-   const sealCx = W - M - (isStory ? 140 : 128), sealR = isStory ? 136 : 124;
+     const sealCx = W - M - (isStory ? 140 : 128), sealR = Math.round((isStory ? 136 : 124) * 0.935); // tamaño medio (85 %) + 10 %
   achDrawSeal(ctx, sealCx, PY + PH - 6, sealR, photo); // al centro, la primera foto del lugar
 
   // Texto: «DESCUBRÍ», nombre (hasta 2 líneas, se achica si hace falta), localidad y un dato propio
