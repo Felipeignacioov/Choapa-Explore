@@ -5559,6 +5559,16 @@ html.atmo-ui-fade :is(.nav-item, .chips-row .chip, .map-controls, .map-controls 
 }
 
 
+/* ================= ZONAS DE TOQUE CÓMODAS (dic-2026) =================
+   Botones chicos (cerrar ficha, cerrar «¿Cómo quieres llegar?», cancelar ruta, centrar en mí…) medían 26–34 px:
+   menos de lo que recomiendan Apple y Google (44–48) y difíciles de acertar caminando o para personas mayores.
+   Se agranda solo el área que recibe el toque, con un borde invisible: el botón se ve exactamente igual. */
+#poiDetailClose::after, #transportSheetClose::after, #memorySourceClose::after, #memoryDetailClose::after,
+.about-modal-close::after, #rspCancel::after, #anhCancel::after, #albumSearchClear::after{
+  content:''; position:absolute; inset:-8px; border-radius:50%;
+}
+#rspCancel, #anhCancel, #albumSearchClear{ position:relative; }
+#btnCenterMe::after, #btnCompass::after, #navRecenterBtn::after{ content:''; position:absolute; inset:-5px; border-radius:50%; }
 </style>
 </head>
 <body>
@@ -22321,6 +22331,87 @@ setStatus('Revisa tu correo. Si recibes nuestro correo, encontrarás un enlace p
 })();
 
 initSupabaseSync();
+
+/* ================= BOTÓN «ATRÁS» DEL CELULAR (dic-2026) =================
+   Antes, el botón o gesto «atrás» de Android (y el gesto de volver de iPhone en Safari) sacaba de la app aunque
+   hubiera una ficha o una pantalla abierta. Ahora «atrás» cierra lo que está encima (ficha, Guardados, Álbum,
+   Planificador, Premium, paneles…) o sube un nivel en el mapa (localidad → comuna → vista general). Con nada
+   abierto, funciona como siempre. Por cada cosa abierta se agrega una entrada al historial del navegador (sin
+   cambiar la dirección) y «atrás» la consume. No cambia nada visual. Para desactivarlo: BACK_NAV_ENABLED = false. */
+const BACK_NAV_ENABLED = true;
+(function setupBackNavigation(){
+  if (!BACK_NAV_ENABLED || !window.history || typeof history.pushState !== 'function') return;
+  const $ = id => document.getElementById(id);
+  const isVis = id => { const el = $(id); return !!(el && el.classList.contains('visible')); };
+  const tap = el => { if (el) el.click(); };
+  // De arriba hacia abajo: «atrás» cierra la primera que esté abierta.
+  const LAYERS = [
+    { open: () => !!document.querySelector('.ach-invite-layer'), close: null }, // invitación a compartir: solo se cierra con su X
+    { open: () => !!document.querySelector('.ach-share-layer'), close: () => tap(document.querySelector('.ach-share-layer .ach-sheet-close')) },
+    { open: () => !!($('plannerConfirm') && !$('plannerConfirm').hidden), close: () => closePlannerDeleteConfirm() },
+    { open: () => !!($('plannerChatMenu') && !$('plannerChatMenu').hidden), close: () => closePlannerMenu() },
+    { open: () => isVis('memoryActionSheet'), close: () => closeMemoryActionSheet() },
+    { open: () => isVis('memorySourceSheet'), close: () => closeMemorySourceSheet() },
+    { open: () => isVis('galleryScreen'), close: () => closeGallery() },
+    { open: () => isVis('planAsk'), close: () => closePlanAsk() },
+    { open: () => isVis('planDetail'), close: () => closePlanDetail() },
+    { open: () => isVis('premiumModal'), close: () => closePremium() },
+    { open: () => isVis('profileModal'), close: () => closeProfileModal() },
+    { open: () => isVis('aboutModal'), close: () => closeAboutModal() },
+    { open: () => isVis('profileMenu'), close: () => closeProfileMenu() },
+    { open: () => authOpenedFromApp && !$('authScreen').classList.contains('dismissed'), close: () => closeAuthScreen() },
+    { open: () => isVis('plannerChat'), close: () => closePlannerChat() },
+    { open: () => isVis('memoryDetail'), close: () => closeMemoryDetail() },
+    { open: () => isVis('svSheet'), close: () => closeGuardadosSheet() },
+    { open: () => isVis('albumScreen') && !!($('albumDetailView') && $('albumDetailView').classList.contains('active')), close: () => tap($('albumBack')) }, // comuna del Álbum → portada
+    { open: () => isVis('albumScreen'), close: () => tap($('albumBack')) },
+    { open: () => isVis('nearbyScreen'), close: () => closeNearby() },
+    { open: () => isVis('guardadosScreen'), close: () => closeGuardados() },
+    { open: () => isVis('transportSheet'), close: () => closeTransportModeSheet() },
+    { open: () => state.nav.watchId != null, close: () => tap($('anhCancel')) },   // en el viaje: termina la navegación (como Google Maps)
+    { open: () => isVis('routeSummaryPanel'), close: () => tap($('rspCancel')) },  // «Tu ruta»: vuelve a la ficha
+    { open: () => isVis('searchResults'), close: () => { $('searchResults').classList.remove('visible'); $('searchInput').blur(); } },
+    { open: () => isVis('poiDetail'), close: () => tap($('poiDetailClose')) },
+    { open: () => !!($('sheet') && !$('sheet').classList.contains('collapsed')), close: () => collapseSheet() },
+    { open: () => !!state.currentSublocality, close: () => exitSublocality({ fly:true }) },
+    { open: () => !!state.currentLocality, close: () => exitLocality({ fly:true }) },
+  ];
+  const safe = fn => { try { return fn(); } catch (e){ return false; } };
+  const openCount = () => Math.min(LAYERS.filter(l => safe(l.open)).length, 12);
+  let depth = 0, ignorePops = 0, timer = null;
+  // Si la página se recargó estando «adentro», se vuelve a la entrada base para no acumular pasos.
+  const st0 = history.state && history.state.choapaBack;
+  if (typeof st0 === 'number' && st0 > 0){ ignorePops++; history.go(-st0); }
+  function sync(){
+    timer = null;
+    if (ignorePops > 0) return; // hay un retroceso propio en curso: se sincroniza al terminar
+    const want = openCount();
+    while (depth < want){ depth++; history.pushState({ choapaBack: depth }, ''); }
+    if (want < depth){ ignorePops++; history.go(want - depth); depth = want; } // se cerró con la X: se descuentan esos pasos
+  }
+  const scheduleSync = () => { clearTimeout(timer); timer = setTimeout(sync, 250); };
+  window.addEventListener('popstate', e => {
+    if (ignorePops > 0){ ignorePops--; if (!ignorePops) scheduleSync(); return; }
+    const st = e.state && e.state.choapaBack;
+    depth = typeof st === 'number' ? st : 0;
+    const top = LAYERS.find(l => safe(l.open));
+    if (!top) return;
+    if (!top.close){ depth++; history.pushState({ choapaBack: depth }, ''); return; } // esta capa no se cierra con «atrás»
+    try { top.close(); } catch (err){ console.warn('[Atrás] No se pudo cerrar:', err); }
+    scheduleSync();
+  });
+  // Se revisa qué hay abierto cuando algo se abre o se cierra, después de cada toque y cuando el mapa termina
+  // de moverse (entrar o salir de comunas y localidades).
+  const watcher = new MutationObserver(scheduleSync);
+  ['poiDetail', 'transportSheet', 'routeSummaryPanel', 'guardadosScreen', 'nearbyScreen', 'albumScreen', 'albumDetailView',
+   'plannerChat', 'plannerChatMenu', 'plannerConfirm', 'premiumModal', 'profileModal', 'aboutModal', 'profileMenu', 'memoryDetail',
+   'svSheet', 'galleryScreen', 'planAsk', 'planDetail', 'memoryActionSheet', 'memorySourceSheet', 'searchResults', 'sheet', 'authScreen']
+    .forEach(id => { const el = $(id); if (el) watcher.observe(el, { attributes:true, attributeFilter:['class', 'hidden'] }); });
+  watcher.observe(document.body, { childList:true }); // invitación y tarjeta de compartir logro
+  document.addEventListener('click', scheduleSync, true);
+  document.addEventListener('touchend', scheduleSync, { capture:true, passive:true });
+  mapLoadPromise.then(() => map.on('moveend', scheduleSync));
+})();
 </script>
 </body>
 </html>
