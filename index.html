@@ -14855,7 +14855,10 @@ function routeErrorMessage(err, mode){
 async function fetchRoute(mode, from, to){
   const myToken = ++state.nav.requestToken;
   // Límite de espera: sin esto, con mala señal «Calculando ruta…» podía quedarse para siempre.
-  const routeAbort = typeof AbortController === 'function' ? new AbortController() : null;
+   const routeAbort = typeof AbortController === 'function' ? new AbortController() : null;
+  // Límite real de 20 s (dic-2026): el AbortController existía pero nadie lo activaba. Con mala señal, «Calculando
+  // ruta…» quedaba para siempre y, durante el viaje, un desvío sin respuesta bloqueaba los recálculos siguientes.
+  if (routeAbort) setTimeout(() => routeAbort.abort(), 20000);
   // Rutas vía n8n (workflow «Choapa Explore — Rutas»): n8n guarda la llave de OpenRouteService,
   // valida la petición y responde exactamente lo mismo que ORS. Si ORS cambia de dirección,
   // se ajusta solo en n8n, sin actualizar la app.
@@ -16474,12 +16477,19 @@ function requestNearbyLocation(){
   navigator.geolocation.getCurrentPosition(pos => {
     nearbyCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
     placeUserMarker(nearbyCoords.lat, nearbyCoords.lng); // el punto queda listo en el mapa para cuando cierres esta pantalla
-    renderNearbyContent();
-  }, () => {
+       renderNearbyContent();
+  }, err => {
+    // Sin señal de GPS (err.code 3 = se acabó el tiempo): no es un problema de permisos.
+    if (err && err.code === 3){
+      showNearbyEmpty('compassRose', 'No logramos encontrar tu ubicación',
+        'Puede que haya poca señal donde estás. Inténtalo de nuevo en unos segundos.',
+        'Reintentar', requestNearbyLocation);
+      return;
+    }
     showNearbyEmpty('compassRose', 'No pudimos acceder a tu ubicación',
       'Revisa los permisos de ubicación del navegador e inténtalo de nuevo.',
       'Reintentar', requestNearbyLocation);
-  });
+  }, { enableHighAccuracy:false, timeout:15000, maximumAge:60000 }); // antes sin límite: podía quedarse esperando para siempre
 }
 
 function openNearby(){
