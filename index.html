@@ -8484,27 +8484,7 @@ function renderValleyThread(){
   map.addLayer({ id:'valle-hilo', type:'line', source:'valle-hilo', maxzoom:9.5,
     layout:{ 'line-cap':'round', 'line-join':'round' },
     paint:{ 'line-color':'#3F93AA', 'line-width':['match', ['get', 'rio'], 'choapa', 1.3, 0.9],
-      'line-opacity': VALLEY_THREAD_FADE(1) } }, beforeRiver);
-  syncValleyConstellation();
-}
-
-// Se llama al cargar el mapa y cada vez que Supabase actualiza las localidades.
-function syncValleyConstellation(){
-  if (!map.getSource('valle-hilo')) return; // el mapa aún no terminó de cargar
-  const features = [];
-  Object.values(SUBLOCALITIES).forEach(list => (list || []).forEach(l => {
-    if (typeof l.lat === 'number' && typeof l.lng === 'number'){
-      features.push({ type:'Feature', properties:{ tier:l.tier || 'secondary' }, geometry:{ type:'Point', coordinates:[l.lng, l.lat] } });
-    }
-  }));
-  const data = { type:'FeatureCollection', features };
-  if (map.getSource('valle-constelacion')){ map.getSource('valle-constelacion').setData(data); return; }
-  map.addSource('valle-constelacion', { type:'geojson', data });
-  map.addLayer({ id:'valle-constelacion', type:'circle', source:'valle-constelacion', maxzoom:9.6,
-    paint:{ 'circle-radius':['match', ['get', 'tier'], 'primary', 2.3, 1.7], 'circle-color':'#B9AEFF',
-      'circle-stroke-color':'rgba(10,8,30,.85)', 'circle-stroke-width':0.8,
-      'circle-opacity': VALLEY_THREAD_FADE(0.55), 'circle-stroke-opacity': VALLEY_THREAD_FADE(0.9) } },
-    map.getLayer('poi-ambient-halo-layer') ? 'poi-ambient-halo-layer' : undefined);
+           'line-opacity': VALLEY_THREAD_FADE(1) } }, beforeRiver);
 }
 
 function renderTerrainDepth(){
@@ -21134,8 +21114,7 @@ function applySupabaseData({ newLocalities, newSublocalities, newPlaces }){
   DEMO_PLACES.length = 0; DEMO_PLACES.push(...newPlaces);
   LOCALITIES.length = 0; LOCALITIES.push(...newLocalities);
   Object.keys(SUBLOCALITIES).forEach(k => delete SUBLOCALITIES[k]);
-   Object.assign(SUBLOCALITIES, newSublocalities);
-  syncValleyConstellation(); // constelación del spawn con las localidades actualizadas
+     Object.assign(SUBLOCALITIES, newSublocalities);
 
   SEARCH_INDEX.length = 0; SEARCH_INDEX.push(...buildSearchIndex());
 
