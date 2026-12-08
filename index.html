@@ -4919,21 +4919,13 @@ body.nav-live :is(.profile-btn, .compass-btn, .bottom-nav){
 /* ================= COMUNAS — REFINAMIENTO (validado por consola) =================
    Etiqueta más liviana y pegada a su punto (deja de leerse como un chip de categoría);
    punto más firme, con núcleo más presente y un contorno oscuro fino que lo despega de las rutas. */
-/* Nombre de comuna «Placa con filete» (validado por consola, dic-2026): placa de tinta índigo lisa
-   (sin degradado, brillo ni borde), nombre en versalitas espaciadas y filete turquesa fino debajo. */
 .locality-marker:not(.sublocality) .loc-label{
-  padding:4px 10px 5px; margin-bottom:1px;
-  background:var(--tinta, rgba(15,21,47,.92));
-  border:none; border-radius:6px;
-  box-shadow:0 4px 12px rgba(2,6,18,.38);
+    padding:3px 11px; margin-bottom:1px;
+  border-color:rgba(95,225,232,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 3px 8px rgba(2,8,15,.35);
   backdrop-filter:none; -webkit-backdrop-filter:none;
 }
-.locality-marker:not(.sublocality) .loc-label::before{
-  content:''; position:absolute; left:50%; bottom:2px; width:14px; height:1px; margin-left:-7px;
-  background:rgba(95,225,232,.7); border-radius:1px;
-}
-.locality-marker:not(.sublocality) .loc-name{ font-family:var(--font-body); font-size:9.6px; font-weight:600; text-transform:uppercase; letter-spacing:1.5px; color:#F1EFEA; }
-.locality-marker:not(.sublocality) .loc-count{ color:#9FE3EA; text-transform:none; font-size:9px; letter-spacing:.3px; }
+.locality-marker:not(.sublocality) .loc-name{ font-size:11px; font-weight:600; letter-spacing:.4px; color:#EAF2F6; }
 /* ================= COMUNAS — ÍCONO «ANILLO TERRITORIAL» (validado por consola, nov-2026) =================
    Límite exterior tenue + aro fino con centro oscuro + punto claro (ver localitySVG). Al tocar: aro más
    claro y grueso, límite más visible y punto turquesa. La onda y la distancia a la etiqueta se ajustan al aro. */
