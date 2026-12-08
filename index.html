@@ -5198,14 +5198,16 @@ html.atmo-ui-fade :is(.nav-item, .chips-row .chip, .map-controls, .map-controls 
    de comuna (centro oscuro, aro fino turquesa, límite exterior tenue) va en el perfil y en el botón central.
    El chip elegido se sigue pintando del color de su categoría, igual que antes (no se toca). EXPLORE sigue turquesa.
    El modo navegación (body.nav-live) sigue igual. */
+/* Color «Índigo» (validado por consola, dic-2026): azul índigo oscuro en lugar de la tinta casi negra.
+   Misma oscuridad aproximada, pero con color: arriba (buscador, chips, perfil, zoom, «‹ Comuna») y abajo (barra, central, ubicación). */
 :root{
-  --tinta:rgba(8,20,28,.88);
-  --tinta-on:rgba(5,13,20,.96);
-  --tinta-barra:rgba(6,15,22,.97);
-  --tinta-filo:rgba(232,251,252,.08);
+  --tinta:rgba(15,21,47,.92);
+  --tinta-on:rgba(13,18,42,.96);
+  --tinta-barra:rgba(10,15,37,.97);
+  --tinta-filo:rgba(150,150,240,.13);
   --tinta-sombra:0 4px 16px rgba(2,8,15,.28);
 }
-html.sun-legible{ --tinta:rgba(8,20,28,.92); }
+html.sun-legible{ --tinta:rgba(15,21,47,.95); }
 /* Buscador: lupa dentro de un aro fino (sin la «lente» con degradado) */
 .searchbar,
 html.sun-legible .searchbar:not(:focus-within){ background-color:var(--tinta); background-image:none; border-color:var(--tinta-filo); box-shadow:var(--tinta-sombra); }
@@ -5216,8 +5218,8 @@ html.sun-legible .searchbar:not(:focus-within){ background-color:var(--tinta); b
 .chips-row .chip:not(.active),
 html.sun-legible .chips-row .chip:not(.active){ background:var(--tinta); border-color:var(--tinta-filo); box-shadow:0 1px 4px rgba(2,8,15,.22); color:#D3DEE4; }
 /* Perfil (arriba a la derecha): anillo territorial turquesa; con Premium, el mismo anillo en dorado */
-body:not(.nav-live) #btnProfileHeader:not(.is-premium){ background:rgba(6,16,26,.88); border:1.25px solid rgba(95,225,232,.85); color:#E8FBFC; box-shadow:var(--tinta-sombra); outline:.75px solid rgba(95,225,232,.3); outline-offset:2.5px; }
-body:not(.nav-live) #btnProfileHeader.is-premium{ background:rgba(6,16,26,.88); border:1.25px solid rgba(226,194,127,.85); box-shadow:var(--tinta-sombra); outline:.75px solid rgba(226,194,127,.3); outline-offset:2.5px; }
+body:not(.nav-live) #btnProfileHeader:not(.is-premium){ background:var(--tinta-on); border:1.25px solid rgba(95,225,232,.85); color:#E8FBFC; box-shadow:var(--tinta-sombra); outline:.75px solid rgba(95,225,232,.3); outline-offset:2.5px; }
+body:not(.nav-live) #btnProfileHeader.is-premium{ background:var(--tinta-on); border:1.25px solid rgba(226,194,127,.85); box-shadow:var(--tinta-sombra); outline:.75px solid rgba(226,194,127,.3); outline-offset:2.5px; }
 /* Zoom y botón de ubicación */
 .map-controls,
 html.sun-legible .map-controls,
@@ -5233,7 +5235,7 @@ body:not(.nav-live) .bottom-nav::before{ left:0; right:0; background:rgba(232,25
 .nav-item:not(.main)::after{ width:5px; height:5px; margin-left:-2.5px; bottom:-2px; background:#E8FBFC; box-shadow:0 0 0 1.25px #5FE1E8; }
 /* Botón central: anillo territorial */
 .nav-item.main .icon-wrap,
-.nav-item.main.active .icon-wrap{ background:rgba(6,16,26,.98); color:#E8FBFC; border:1.5px solid #5FE1E8; box-shadow:0 6px 16px rgba(2,8,15,.45); outline:.75px solid rgba(95,225,232,.32); outline-offset:3px; }
+.nav-item.main.active .icon-wrap{ background:var(--tinta-on); color:#E8FBFC; border:1.5px solid #5FE1E8; box-shadow:0 6px 16px rgba(2,8,15,.45); outline:.75px solid rgba(95,225,232,.32); outline-offset:3px; }
 /* ================= ESTADO DE COMUNA — validado por consola (dic-2026) =================
    Solo dentro de una comuna/localidad. El panel «En [comuna]» y sus tarjetas NO cambian (salvo «Ver más», que pasa a enlace).
    Puntos, aura, posiciones y lógica de nombres: sin cambios. */
