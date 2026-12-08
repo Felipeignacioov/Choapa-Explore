@@ -5254,6 +5254,11 @@ body:not(.nav-live) .bottom-nav::before{ left:0; right:0; background:rgba(232,25
 .comuna-panel-more,
 .comuna-panel-more.at-bottom{ background:none; border-color:transparent; box-shadow:none; color:#E8FBFC; }
 .comuna-panel-more svg{ color:var(--turquoise-bright); }
+/* Puntos violeta de localidad un 14 % más grandes (validado por consola, dic-2026). Mismo diseño; la escala
+   parte del centro del punto, así nunca se corre de su ubicación real. No actúa durante la animación de entrada. */
+.locality-marker.sublocality:not(.entering) svg{ transform:scale(1.14); }
+.locality-marker.sublocality .loc-halo-html{ --s:calc(20.5px * 1.14); }
+.locality-marker.sublocality.tier-primary .loc-halo-html{ --s:calc((20.5px + var(--loc-tier-diff, 0) * 2.5px) * 1.14); }
 
 /* ================= FICHA DE EXPERIENCIA — REFINAMIENTO (validado por consola) =================
    Foto encuadrada al paisaje, descripción de 4 líneas con "Ver más", títulos de sección con una
