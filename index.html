@@ -5244,10 +5244,10 @@ body:not(.nav-live) .bottom-nav::before{ left:0; right:0; background:rgba(232,25
 .breadcrumb-pill svg{ color:var(--turquoise-bright); }
 /* Nombres de localidades (opción A): placa limpia sin borde violeta ni trazo, texto más grande y legible */
 .locality-marker.sublocality .loc-label,
-.locality-marker.sublocality.tier-secondary .loc-label{ background:rgba(8,16,26,.84); border-color:transparent; box-shadow:0 3px 10px rgba(2,8,15,.3); padding:3px 9px; border-radius:7px; }
+.locality-marker.sublocality.tier-secondary .loc-label{ background:rgba(8,16,26,.84); border-color:transparent; box-shadow:0 3px 10px rgba(2,8,15,.3); padding:2.9px 8.7px; border-radius:6.8px; }
 .locality-marker.sublocality .loc-label::after{ display:none; }
-.locality-marker.sublocality.tier-secondary .loc-name{ font-size:10.5px; font-weight:600; letter-spacing:.1px; color:#E6ECF1; }
-.locality-marker.sublocality.tier-primary .loc-name{ font-size:calc(11.5px + var(--loc-tier-diff, 0) * .6px); font-weight:700; letter-spacing:0; }
+.locality-marker.sublocality.tier-secondary .loc-name{ font-size:10.2px; font-weight:600; letter-spacing:.1px; color:#E6ECF1; }
+.locality-marker.sublocality.tier-primary .loc-name{ font-size:calc(11.15px + var(--loc-tier-diff, 0) * .58px); font-weight:700; letter-spacing:0; }
 .locality-marker.sublocality.tier-primary .loc-label{ box-shadow:inset 0 0 0 1px rgba(139,124,255,.55), 0 3px 10px rgba(2,8,15,.3); }
 /* Flechita del aura: anillo violeta, sin vidrio ni resplandor */
 .tg-hint .tgh-arrow{ width:34px; height:34px; background:rgba(10,12,28,.92); backdrop-filter:none; -webkit-backdrop-filter:none; border:1.25px solid rgba(139,124,255,.85); box-shadow:0 6px 16px rgba(2,8,15,.4); outline:.75px solid rgba(139,124,255,.32); outline-offset:2.5px; color:#E4DFFF; }
@@ -5256,12 +5256,11 @@ body:not(.nav-live) .bottom-nav::before{ left:0; right:0; background:rgba(232,25
 .comuna-panel-more,
 .comuna-panel-more.at-bottom{ background:none; border-color:transparent; box-shadow:none; color:#E8FBFC; }
 .comuna-panel-more svg{ color:var(--turquoise-bright); }
-/* Puntos violeta de localidad un 14 % más grandes (validado por consola, dic-2026). Mismo diseño; la escala
+/* Puntos violeta de localidad: +14 % (dic-2026) y luego −4 % → escala 1,094. Mismo diseño; la escala
    parte del centro del punto, así nunca se corre de su ubicación real. No actúa durante la animación de entrada. */
-.locality-marker.sublocality:not(.entering) svg{ transform:scale(1.14); }
-.locality-marker.sublocality .loc-halo-html{ --s:calc(20.5px * 1.14); }
-.locality-marker.sublocality.tier-primary .loc-halo-html{ --s:calc((20.5px + var(--loc-tier-diff, 0) * 2.5px) * 1.14); }
-
+.locality-marker.sublocality:not(.entering) svg{ transform:scale(1.094); }
+.locality-marker.sublocality .loc-halo-html{ --s:calc(20.5px * 1.094); }
+.locality-marker.sublocality.tier-primary .loc-halo-html{ --s:calc((20.5px + var(--loc-tier-diff, 0) * 2.5px) * 1.094); }
 /* ================= FICHA DE EXPERIENCIA — REFINAMIENTO (validado por consola) =================
    Foto encuadrada al paisaje, descripción de 4 líneas con "Ver más", títulos de sección con una
    sola voz, "Ideal para" con íconos alineados y de color, y acciones fijas al pie de la ficha. */
