@@ -4919,13 +4919,16 @@ body.nav-live :is(.profile-btn, .compass-btn, .bottom-nav){
 /* ================= COMUNAS — REFINAMIENTO (validado por consola) =================
    Etiqueta más liviana y pegada a su punto (deja de leerse como un chip de categoría);
    punto más firme, con núcleo más presente y un contorno oscuro fino que lo despega de las rutas. */
+/* Nombre de comuna «Filo cálido» (validado por consola, dic-2026): misma cápsula y letra de antes,
+   pero petróleo liso (sin degradado ni brillo arriba), filo blanco cálido casi invisible y texto cálido. */
 .locality-marker:not(.sublocality) .loc-label{
     padding:3px 11px; margin-bottom:1px;
-  border-color:rgba(95,225,232,.14);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 3px 8px rgba(2,8,15,.35);
+  background:rgba(11,24,36,.9);
+  border:1px solid rgba(255,244,228,.12);
+  box-shadow:0 3px 10px rgba(2,8,15,.36);
   backdrop-filter:none; -webkit-backdrop-filter:none;
 }
-.locality-marker:not(.sublocality) .loc-name{ font-size:11px; font-weight:600; letter-spacing:.4px; color:#EAF2F6; }
+.locality-marker:not(.sublocality) .loc-name{ font-size:11px; font-weight:600; letter-spacing:.5px; color:#F3EFE8; }
 /* ================= COMUNAS — ÍCONO «ANILLO TERRITORIAL» (validado por consola, nov-2026) =================
    Límite exterior tenue + aro fino con centro oscuro + punto claro (ver localitySVG). Al tocar: aro más
    claro y grueso, límite más visible y punto turquesa. La onda y la distancia a la etiqueta se ajustan al aro. */
