@@ -5234,6 +5234,26 @@ body:not(.nav-live) .bottom-nav::before{ left:0; right:0; background:rgba(232,25
 /* Botón central: anillo territorial */
 .nav-item.main .icon-wrap,
 .nav-item.main.active .icon-wrap{ background:rgba(6,16,26,.98); color:#E8FBFC; border:1.5px solid #5FE1E8; box-shadow:0 6px 16px rgba(2,8,15,.45); outline:.75px solid rgba(95,225,232,.32); outline-offset:3px; }
+/* ================= ESTADO DE COMUNA — validado por consola (dic-2026) =================
+   Solo dentro de una comuna/localidad. El panel «En [comuna]» y sus tarjetas NO cambian (salvo «Ver más», que pasa a enlace).
+   Puntos, aura, posiciones y lógica de nombres: sin cambios. */
+/* Píldora «‹ Comuna»: acabado «Anillo territorial». Con una categoría elegida, la app la sigue tiñendo como siempre. */
+.breadcrumb-pill{ background:var(--tinta); border-color:var(--tinta-filo); box-shadow:var(--tinta-sombra); color:#F4F8F9; }
+.breadcrumb-pill svg{ color:var(--turquoise-bright); }
+/* Nombres de localidades (opción A): placa limpia sin borde violeta ni trazo, texto más grande y legible */
+.locality-marker.sublocality .loc-label,
+.locality-marker.sublocality.tier-secondary .loc-label{ background:rgba(8,16,26,.84); border-color:transparent; box-shadow:0 3px 10px rgba(2,8,15,.3); padding:3px 9px; border-radius:7px; }
+.locality-marker.sublocality .loc-label::after{ display:none; }
+.locality-marker.sublocality.tier-secondary .loc-name{ font-size:10.5px; font-weight:600; letter-spacing:.1px; color:#E6ECF1; }
+.locality-marker.sublocality.tier-primary .loc-name{ font-size:calc(11.5px + var(--loc-tier-diff, 0) * .6px); font-weight:700; letter-spacing:0; }
+.locality-marker.sublocality.tier-primary .loc-label{ box-shadow:inset 0 0 0 1px rgba(139,124,255,.55), 0 3px 10px rgba(2,8,15,.3); }
+/* Flechita del aura: anillo violeta, sin vidrio ni resplandor */
+.tg-hint .tgh-arrow{ width:34px; height:34px; background:rgba(10,12,28,.92); backdrop-filter:none; -webkit-backdrop-filter:none; border:1.25px solid rgba(139,124,255,.85); box-shadow:0 6px 16px rgba(2,8,15,.4); outline:.75px solid rgba(139,124,255,.32); outline-offset:2.5px; color:#E4DFFF; }
+.tg-hint .tgh-arrow svg{ filter:none; }
+/* «Ver más experiencias» como enlace (sin caja), flecha turquesa */
+.comuna-panel-more,
+.comuna-panel-more.at-bottom{ background:none; border-color:transparent; box-shadow:none; color:#E8FBFC; }
+.comuna-panel-more svg{ color:var(--turquoise-bright); }
 
 /* ================= FICHA DE EXPERIENCIA — REFINAMIENTO (validado por consola) =================
    Foto encuadrada al paisaje, descripción de 4 líneas con "Ver más", títulos de sección con una
